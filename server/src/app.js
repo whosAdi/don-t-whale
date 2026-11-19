@@ -32,6 +32,7 @@ app.use('/api/auth', require('./routes/authRoutes'));
 app.use('/api/profile', require('./routes/profileRoutes'));
 app.use('/api/budget', require('./routes/budgetRoutes'));
 app.use('/api/expenses', require('./routes/expenseRoutes'));
+app.use('/api/wishlist', require('./routes/wishlistRoutes'));
 app.use('/api/posts', require('./routes/postRoutes'));
 
 // Admin routes: role check happens here, once, for everything under /api/admin

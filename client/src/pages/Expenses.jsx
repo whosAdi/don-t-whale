@@ -30,7 +30,7 @@ const today = () => {
 
 const emptyForm = () => ({
   title: '',
-  game_id: '',
+  game_name: '',
   type: 'game',
   amount: '',
   expense_date: today(),
@@ -70,7 +70,7 @@ export default function Expenses() {
   const [filters, setFilters] = useState({
     month: currentMonth(),
     type: '',
-    game_id: '',
+    game_name: '',
     platform_id: '',
   })
   const [expenses, setExpenses] = useState([])
@@ -156,7 +156,7 @@ export default function Expenses() {
     setEditingExpense(expense)
     setForm({
       title: expense.title,
-      game_id: expense.game_id == null ? '' : String(expense.game_id),
+      game_name: expense.game_title || '',
       type: expense.type,
       amount: String(expense.amount),
       expense_date: String(expense.expense_date).slice(0, 10),
@@ -184,9 +184,13 @@ export default function Expenses() {
 
   const handleSubmit = async (event) => {
     event.preventDefault()
+    const game = games.find(
+      (option) => option.title.toLocaleLowerCase() === form.game_name.trim().toLocaleLowerCase(),
+    )
     const payload = {
       title: form.title.trim(),
-      game_id: form.game_id ? Number(form.game_id) : null,
+      game_id: game?.id ?? null,
+      custom_game_title: form.game_name.trim() && !game ? form.game_name.trim() : null,
       type: form.type,
       amount: Number(form.amount),
       expense_date: form.expense_date,
@@ -259,17 +263,20 @@ export default function Expenses() {
             <option key={value} value={value}>{label}</option>
           ))}
         </Select>
-        <Select
+        <div>
+          <Input
           label="Game"
-          name="game_id"
-          value={filters.game_id}
+          name="game_name"
+          value={filters.game_name}
           onChange={updateFilter}
-        >
-          <option value="">All games</option>
-          {games.map((game) => (
-            <option key={game.id} value={game.id}>{game.title}</option>
-          ))}
-        </Select>
+          maxLength={150}
+          placeholder="All games or type a game"
+          list="expense-game-filter-options"
+          />
+          <datalist id="expense-game-filter-options">
+            {games.map((game) => <option key={game.id} value={game.title} />)}
+          </datalist>
+        </div>
         <Select
           label="Platform"
           name="platform_id"
@@ -432,17 +439,20 @@ export default function Expenses() {
             onChange={handleFormChange}
             required
           />
-          <Select
+          <div>
+            <Input
             label="Game (optional)"
-            name="game_id"
-            value={form.game_id}
+            name="game_name"
+            value={form.game_name}
             onChange={handleFormChange}
-          >
-            <option value="">No game selected</option>
-            {games.map((game) => (
-              <option key={game.id} value={game.id}>{game.title}</option>
-            ))}
-          </Select>
+            maxLength={150}
+            placeholder="Type a game or choose a suggestion"
+            list="expense-game-options"
+            />
+            <datalist id="expense-game-options">
+              {games.map((game) => <option key={game.id} value={game.title} />)}
+            </datalist>
+          </div>
           <Select
             label="Platform (optional)"
             name="platform_id"

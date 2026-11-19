@@ -10,6 +10,7 @@ import EditProfile from './pages/EditProfile'
 import PublicProfile from './pages/PublicProfile'
 import Budget from './pages/Budget'
 import Expenses from './pages/Expenses'
+import Wishlist from './pages/Wishlist'
 import Posts from './pages/Posts'
 import Dashboard from './pages/admin/Dashboard'
 import NotFound from './pages/NotFound'
@@ -51,6 +52,14 @@ export default function App() {
           element={
             <ProtectedRoute>
               <Expenses />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/wishlist"
+          element={
+            <ProtectedRoute>
+              <Wishlist />
             </ProtectedRoute>
           }
         />

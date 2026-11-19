@@ -26,6 +26,16 @@ const optionalReference = (field, table, extraWhere = '') =>
         .toInt()
         .custom(referenceExists(table, extraWhere));
 
+const customTextRule = (field) =>
+    body(field)
+        .optional({ nullable: true })
+        .isString()
+        .withMessage(`${field} must be text`)
+        .bail()
+        .trim()
+        .isLength({ max: 150 })
+        .withMessage(`${field} must be 150 characters or fewer`);
+
 const sharedRules = [
     body('type')
         .optional()
@@ -33,7 +43,9 @@ const sharedRules = [
         .withMessage('Type must be discussion or evaluation'),
     optionalReference('category_id', 'categories', "AND type = 'post'"),
     optionalReference('game_id', 'games'),
+    customTextRule('custom_game_title'),
     optionalReference('item_id', 'items'),
+    customTextRule('custom_item_name'),
     body('price')
         .optional({ nullable: true })
         .isFloat({ min: 0 })

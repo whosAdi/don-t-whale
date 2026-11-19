@@ -7,17 +7,22 @@ const WRITABLE_FIELDS = [
     'body',
     'category_id',
     'game_id',
+    'custom_game_title',
     'item_id',
+    'custom_item_name',
     'price',
 ];
-const NULLABLE_FIELDS = ['category_id', 'game_id', 'item_id', 'price'];
+const NULLABLE_FIELDS = [
+    'category_id', 'game_id', 'custom_game_title', 'item_id', 'custom_item_name', 'price',
+];
 
 // The single ? inside postSelect is the liked_by_me user id — always bind
 // req.user.id as the first parameter, then the WHERE values, then LIMIT/OFFSET.
 const postSelect = `
     SELECT p.id, p.user_id, p.type, p.title, p.body, p.category_id,
-           c.name AS category_name, p.game_id, g.title AS game_title,
-           p.item_id, i.name AS item_name, p.price,
+           c.name AS category_name, p.game_id,
+           COALESCE(p.custom_game_title, g.title) AS game_title,
+           p.item_id, COALESCE(p.custom_item_name, i.name) AS item_name, p.price,
            p.is_pinned, p.is_locked, p.created_at, p.updated_at,
            u.username AS author_username, u.avatar AS author_avatar,
            (SELECT COUNT(*) FROM likes l
@@ -164,7 +169,7 @@ exports.create = async (req, res, next) => {
     try {
         if (
             (req.body.type || 'discussion') === 'evaluation' &&
-            (!req.body.game_id && !req.body.item_id || req.body.price === undefined || req.body.price === null)
+            (!req.body.game_id && !req.body.item_id && !req.body.custom_game_title && !req.body.custom_item_name || req.body.price === undefined || req.body.price === null)
         ) {
             return res.status(400).json({
                 success: false,
@@ -195,7 +200,11 @@ exports.create = async (req, res, next) => {
                 req.body.type || 'discussion',
                 req.body.title,
                 req.body.body,
-                ...NULLABLE_FIELDS.map((field) => req.body[field] ?? null),
+                ...NULLABLE_FIELDS.map((field) => {
+                    if (field === 'custom_game_title' && req.body.game_id != null) return null;
+                    if (field === 'custom_item_name' && req.body.item_id != null) return null;
+                    return req.body[field] ?? null;
+                }),
             ]
         );
 
@@ -212,6 +221,14 @@ exports.create = async (req, res, next) => {
 
 exports.update = async (req, res, next) => {
     const updates = WRITABLE_FIELDS.filter((field) => req.body[field] !== undefined);
+    if (
+        Object.prototype.hasOwnProperty.call(req.body, 'game_id') &&
+        !updates.includes('custom_game_title')
+    ) updates.push('custom_game_title');
+    if (
+        Object.prototype.hasOwnProperty.call(req.body, 'item_id') &&
+        !updates.includes('custom_item_name')
+    ) updates.push('custom_item_name');
     if (!updates.length) {
         return res.status(400).json({
             success: false,
@@ -222,7 +239,7 @@ exports.update = async (req, res, next) => {
 
     try {
         const [existingPosts] = await db.query(
-            `SELECT type, game_id, item_id, price
+            `SELECT type, game_id, custom_game_title, item_id, custom_item_name, price
              FROM posts WHERE id = ? AND user_id = ? AND is_hidden = 0`,
             [req.params.id, req.user.id]
         );
@@ -242,16 +259,22 @@ exports.update = async (req, res, next) => {
             game_id: Object.prototype.hasOwnProperty.call(req.body, 'game_id')
                 ? req.body.game_id
                 : existingPost.game_id,
+            custom_game_title: Object.prototype.hasOwnProperty.call(req.body, 'custom_game_title')
+                ? req.body.custom_game_title
+                : existingPost.custom_game_title,
             item_id: Object.prototype.hasOwnProperty.call(req.body, 'item_id')
                 ? req.body.item_id
                 : existingPost.item_id,
+            custom_item_name: Object.prototype.hasOwnProperty.call(req.body, 'custom_item_name')
+                ? req.body.custom_item_name
+                : existingPost.custom_item_name,
             price: Object.prototype.hasOwnProperty.call(req.body, 'price')
                 ? req.body.price
                 : existingPost.price,
         };
         if (
             nextValues.type === 'evaluation' &&
-            (!nextValues.game_id && !nextValues.item_id || nextValues.price === null)
+            (!nextValues.game_id && !nextValues.item_id && !nextValues.custom_game_title && !nextValues.custom_item_name || nextValues.price === null)
         ) {
             return res.status(400).json({
                 success: false,
@@ -274,9 +297,11 @@ exports.update = async (req, res, next) => {
         }
 
         const setSql = updates.map((field) => `${field} = ?`).join(', ');
-        const values = updates.map((field) =>
-            NULLABLE_FIELDS.includes(field) ? req.body[field] ?? null : req.body[field]
-        );
+        const values = updates.map((field) => {
+            if (field === 'custom_game_title' && nextValues.game_id != null) return null;
+            if (field === 'custom_item_name' && nextValues.item_id != null) return null;
+            return NULLABLE_FIELDS.includes(field) ? req.body[field] ?? null : req.body[field];
+        });
 
         const [result] = await db.query(
             `UPDATE posts SET ${setSql} WHERE id = ? AND user_id = ?`,

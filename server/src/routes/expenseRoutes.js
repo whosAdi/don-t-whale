@@ -36,6 +36,16 @@ const optionalReference = (field, table) =>
         .toInt()
         .custom(referenceExists(table));
 
+const customGameRule = () =>
+    body('custom_game_title')
+        .optional({ nullable: true })
+        .isString()
+        .withMessage('Custom game title must be text')
+        .bail()
+        .trim()
+        .isLength({ max: 150 })
+        .withMessage('Custom game title must be 150 characters or fewer');
+
 const createRules = [
     body('title')
         .isString()
@@ -53,6 +63,7 @@ const createRules = [
         .custom(validDate)
         .withMessage('Expense date must be a valid YYYY-MM-DD date'),
     optionalReference('game_id', 'games'),
+    customGameRule(),
     optionalReference('platform_id', 'platforms'),
     body('notes')
         .optional({ nullable: true })
@@ -94,6 +105,7 @@ const updateRules = [
         .custom(validDate)
         .withMessage('Expense date must be a valid YYYY-MM-DD date'),
     optionalReference('game_id', 'games'),
+    customGameRule(),
     optionalReference('platform_id', 'platforms'),
     body('notes')
         .optional({ nullable: true })
@@ -123,6 +135,7 @@ router.get(
         query('month').optional().custom(validMonth),
         query('type').optional().isIn(expenseTypes).withMessage('Invalid expense type'),
         query('game_id').optional().isInt({ min: 1 }).withMessage('Invalid game ID').toInt(),
+        query('game_name').optional().isString().trim().isLength({ max: 150 }).withMessage('Game name is too long'),
         query('platform_id').optional().isInt({ min: 1 }).withMessage('Invalid platform ID').toInt(),
     ],
     validate,

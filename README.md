@@ -36,7 +36,12 @@ JWT_SECRET=replace_with_a_long_random_secret
 JWT_EXPIRES_IN=7d
 ```
 
-Create the MySQL database and configure its schema before starting the API. This repository does not currently include database migrations or a schema file.
+Create the MySQL database and configure the existing application schema before starting the API. The repository does not include the full base schema. For custom game and catalog names, apply the additive migrations to a database that already has the application tables:
+
+```powershell
+mysql -u your_mysql_user -p dont_whale < server/migrations/002_add_custom_wishlist_labels.sql
+mysql -u your_mysql_user -p dont_whale < server/migrations/003_add_custom_game_and_item_labels.sql
+```
 
 Install dependencies and run the API:
 

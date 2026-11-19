@@ -90,6 +90,11 @@ export default function Navbar() {
             </NavLink>
           )}
           {user && (
+            <NavLink to="/wishlist" className={linkClass} onClick={closeMenu}>
+              Wishlist
+            </NavLink>
+          )}
+          {user && (
             <NavLink
               to={`/users/${encodeURIComponent(user.username)}`}
               className={linkClass}

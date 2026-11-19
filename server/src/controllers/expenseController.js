@@ -4,6 +4,7 @@ const EXPENSE_TYPES = ['game', 'in_game', 'subscription', 'dlc', 'cosmetic'];
 const EXPENSE_FIELDS = [
     'title',
     'game_id',
+    'custom_game_title',
     'type',
     'amount',
     'expense_date',
@@ -32,7 +33,8 @@ const appendFilter = (where, values, fragment, value) => {
 };
 
 const expenseSelect = `
-    SELECT e.id, e.title, e.game_id, g.title AS game_title, e.type,
+    SELECT e.id, e.title, e.game_id,
+           COALESCE(e.custom_game_title, g.title) AS game_title, e.type,
            e.amount, e.expense_date, e.platform_id, p.name AS platform_name,
            e.notes, e.regret_rating, e.still_playing, e.created_at
     FROM expenses e
@@ -43,7 +45,7 @@ exports.list = async (req, res, next) => {
     try {
         const where = ['e.user_id = ?'];
         const values = [req.user.id];
-        const { month, type, game_id: gameId, platform_id: platformId } = req.query;
+        const { month, type, game_id: gameId, game_name: gameName, platform_id: platformId } = req.query;
 
         if (month) {
             const { startDate, endDate } = monthBounds(month);
@@ -53,6 +55,11 @@ exports.list = async (req, res, next) => {
 
         appendFilter(where, values, 'e.type = ?', type);
         appendFilter(where, values, 'e.game_id = ?', gameId);
+        if (gameName) {
+            where.push(`(e.custom_game_title = ? OR e.game_id IN
+                        (SELECT id FROM games WHERE title = ?))`);
+            values.push(gameName, gameName);
+        }
         appendFilter(where, values, 'e.platform_id = ?', platformId);
 
         const whereSql = `WHERE ${where.join(' AND ')}`;
@@ -129,7 +136,8 @@ exports.getById = async (req, res, next) => {
 exports.create = async (req, res, next) => {
     try {
         const values = EXPENSE_FIELDS.map((field) => {
-            if (field === 'game_id' || field === 'platform_id' || field === 'notes' || field === 'regret_rating') {
+            if (field === 'custom_game_title' && req.body.game_id != null) return null;
+            if (field === 'game_id' || field === 'custom_game_title' || field === 'platform_id' || field === 'notes' || field === 'regret_rating') {
                 return req.body[field] ?? null;
             }
             if (field === 'still_playing') return req.body[field] ?? true;
@@ -159,6 +167,10 @@ exports.create = async (req, res, next) => {
 
 exports.update = async (req, res, next) => {
     const updates = EXPENSE_FIELDS.filter((field) => req.body[field] !== undefined);
+    if (
+        Object.prototype.hasOwnProperty.call(req.body, 'game_id') &&
+        !updates.includes('custom_game_title')
+    ) updates.push('custom_game_title');
     if (!updates.length) {
         return res.status(400).json({
             success: false,
@@ -169,7 +181,10 @@ exports.update = async (req, res, next) => {
 
     try {
         const setSql = updates.map((field) => `${field} = ?`).join(', ');
-        const values = updates.map((field) => req.body[field] ?? null);
+        const values = updates.map((field) => {
+            if (field === 'custom_game_title' && req.body.game_id != null) return null;
+            return req.body[field] ?? null;
+        });
         const [result] = await db.query(
             `UPDATE expenses SET ${setSql} WHERE id = ? AND user_id = ?`,
             [...values, req.params.id, req.user.id]

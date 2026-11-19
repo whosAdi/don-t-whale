@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import api from '../api/axios'
 import Button from '../components/ui/Button'
 import Card from '../components/ui/Card'
@@ -25,8 +25,8 @@ const emptyForm = () => ({
   title: '',
   type: 'discussion',
   category_id: '',
-  game_id: '',
-  item_id: '',
+  game_name: '',
+  item_name: '',
   price: '',
   body: '',
 })
@@ -116,6 +116,15 @@ export default function Posts() {
   const [deleting, setDeleting] = useState(false)
   const [likingId, setLikingId] = useState(null)
   const [openCommentsPostId, setOpenCommentsPostId] = useState(null)
+
+  const selectedGame = useMemo(
+    () => games.find((game) => game.title.toLocaleLowerCase() === form.game_name.trim().toLocaleLowerCase()),
+    [games, form.game_name],
+  )
+  const listedItems = useMemo(
+    () => items.filter((item) => selectedGame && Number(item.game_id) === Number(selectedGame.id)),
+    [items, selectedGame],
+  )
 
   const updateCommentCount = useCallback((postId, commentCount) => {
     setPosts((current) =>
@@ -209,8 +218,8 @@ export default function Posts() {
       title: post.title,
       type: post.type,
       category_id: post.category_id == null ? '' : String(post.category_id),
-      game_id: post.game_id == null ? '' : String(post.game_id),
-      item_id: post.item_id == null ? '' : String(post.item_id),
+      game_name: post.game_title || '',
+      item_name: post.item_name || '',
       price: post.price == null ? '' : String(post.price),
       body: post.body,
     })
@@ -228,19 +237,27 @@ export default function Posts() {
     setForm((current) => ({
       ...current,
       [name]: value,
-      ...(name === 'game_id' ? { item_id: '' } : {}),
+      ...(name === 'game_name' ? { item_name: '' } : {}),
     }))
   }
 
   const handleSubmit = async (event) => {
     event.preventDefault()
+    const game = games.find(
+      (option) => option.title.toLocaleLowerCase() === form.game_name.trim().toLocaleLowerCase(),
+    )
+    const catalogItem = listedItems.find(
+      (option) => option.name.toLocaleLowerCase() === form.item_name.trim().toLocaleLowerCase(),
+    )
     const payload = {
       title: form.title.trim(),
       type: form.type,
       body: form.body.trim(),
       category_id: form.category_id ? Number(form.category_id) : null,
-      game_id: form.game_id ? Number(form.game_id) : null,
-      item_id: form.item_id ? Number(form.item_id) : null,
+      game_id: game?.id ?? null,
+      custom_game_title: form.game_name.trim() && !game ? form.game_name.trim() : null,
+      item_id: catalogItem?.id ?? null,
+      custom_item_name: form.item_name.trim() && !catalogItem ? form.item_name.trim() : null,
       price: form.price === '' ? null : Number(form.price),
     }
 
@@ -563,37 +580,36 @@ export default function Posts() {
               <option key={category.id} value={category.id}>{category.name}</option>
             ))}
           </Select>
-          <Select
-            label={form.type === 'evaluation' ? 'Game' : 'Game (optional)'}
-            name="game_id"
-            value={form.game_id}
-            onChange={handleFormChange}
-            required={form.type === 'evaluation'}
-          >
-            <option value="">No game selected</option>
-            {games.map((game) => (
-              <option key={game.id} value={game.id}>{game.title}</option>
-            ))}
-          </Select>
-          {form.type === 'evaluation' && (
-            <Select
-              label="Item (optional)"
-              name="item_id"
-              value={form.item_id}
+          <div>
+            <Input
+              label={form.type === 'evaluation' ? 'Game' : 'Game (optional)'}
+              name="game_name"
+              value={form.game_name}
               onChange={handleFormChange}
-              disabled={!form.game_id}
-            >
-              <option value="">
-                {form.game_id ? 'Evaluate the game itself' : 'Select a game first'}
-              </option>
-              {items
-                .filter((item) => Number(item.game_id) === Number(form.game_id))
-                .map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.name}
-                  </option>
-                ))}
-            </Select>
+              maxLength={150}
+              placeholder="Type a game or choose a suggestion"
+              list="post-game-options"
+              required={form.type === 'evaluation'}
+            />
+            <datalist id="post-game-options">
+              {games.map((game) => <option key={game.id} value={game.title} />)}
+            </datalist>
+          </div>
+          {form.type === 'evaluation' && (
+            <div>
+              <Input
+              label="Item (optional)"
+              name="item_name"
+              value={form.item_name}
+              onChange={handleFormChange}
+              maxLength={150}
+              placeholder="Type an item or choose a suggestion"
+              list="post-item-options"
+              />
+              <datalist id="post-item-options">
+                {listedItems.map((item) => <option key={item.id} value={item.name} />)}
+              </datalist>
+            </div>
           )}
           {form.type === 'evaluation' && (
             <Input
