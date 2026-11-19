@@ -1,0 +1,731 @@
+import { useCallback, useEffect, useState } from 'react'
+import api from '../api/axios'
+import Button from '../components/ui/Button'
+import Card from '../components/ui/Card'
+import ConfirmDialog from '../components/ui/ConfirmDialog'
+import EmptyState from '../components/ui/EmptyState'
+import Input from '../components/ui/Input'
+import Loader from '../components/ui/Loader'
+import Modal from '../components/ui/Modal'
+import Pagination from '../components/ui/Pagination'
+import Select from '../components/ui/Select'
+import CommentThread from '../components/posts/CommentThread'
+import { useAuth } from '../context/useAuth'
+import { useToast } from '../context/useToast'
+
+const postTypes = [
+  ['discussion', 'Discussion'],
+  ['evaluation', 'Evaluation'],
+]
+
+const typeLabel = (type) =>
+  postTypes.find(([value]) => value === type)?.[1] || type
+
+const emptyForm = () => ({
+  title: '',
+  type: 'discussion',
+  category_id: '',
+  game_id: '',
+  item_id: '',
+  price: '',
+  body: '',
+})
+
+const filtersToParams = (filters) =>
+  Object.fromEntries(
+    Object.entries(filters).filter(([, value]) => value !== ''),
+  )
+
+const timeAgo = (value) => {
+  const date = new Date(String(value).replace(' ', 'T'))
+  if (Number.isNaN(date.getTime())) return ''
+  const seconds = Math.floor((Date.now() - date.getTime()) / 1000)
+  if (seconds < 60) return 'just now'
+  const minutes = Math.floor(seconds / 60)
+  if (minutes < 60) return `${minutes}m ago`
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) return `${hours}h ago`
+  const days = Math.floor(hours / 24)
+  if (days < 30) return `${days}d ago`
+  return new Intl.DateTimeFormat(undefined, {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  }).format(date)
+}
+
+const glassField =
+  'w-full rounded-xl border border-white/10 bg-white/5 px-3.5 py-2 text-sm text-slate-100 backdrop-blur-md transition-colors duration-200 placeholder:text-slate-500 hover:border-white/15 focus:border-teal-400/60 focus:bg-white/[0.08] focus:outline-none focus:ring-2 focus:ring-teal-400/20'
+
+const HeartIcon = ({ filled }) => (
+  <svg
+    viewBox="0 0 24 24"
+    fill={filled ? 'currentColor' : 'none'}
+    stroke="currentColor"
+    strokeWidth="1.8"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className="size-4"
+    aria-hidden="true"
+  >
+    <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
+  </svg>
+)
+
+const CommentIcon = () => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.8"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className="size-4"
+    aria-hidden="true"
+  >
+    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+  </svg>
+)
+
+export default function Posts() {
+  const { user } = useAuth()
+  const { showToast } = useToast()
+  const [filters, setFilters] = useState({
+    category_id: '',
+    q: '',
+    sort: 'newest',
+  })
+  const [searchInput, setSearchInput] = useState('')
+  const [page, setPage] = useState(1)
+  const [posts, setPosts] = useState([])
+  const [pagination, setPagination] = useState({ page: 1, limit: 10, total: 0, totalPages: 1 })
+  const [categories, setCategories] = useState([])
+  const [games, setGames] = useState([])
+  const [items, setItems] = useState([])
+  const [voteReasons, setVoteReasons] = useState({})
+  const [votingId, setVotingId] = useState(null)
+  const [optionsError, setOptionsError] = useState('')
+  const [loading, setLoading] = useState(true)
+  const [listError, setListError] = useState('')
+  const [refreshKey, setRefreshKey] = useState(0)
+  const [modalOpen, setModalOpen] = useState(false)
+  const [editingPost, setEditingPost] = useState(null)
+  const [form, setForm] = useState(emptyForm)
+  const [saving, setSaving] = useState(false)
+  const [postToDelete, setPostToDelete] = useState(null)
+  const [deleting, setDeleting] = useState(false)
+  const [likingId, setLikingId] = useState(null)
+  const [openCommentsPostId, setOpenCommentsPostId] = useState(null)
+
+  const updateCommentCount = useCallback((postId, commentCount) => {
+    setPosts((current) =>
+      current.map((post) =>
+        Number(post.id) === Number(postId)
+          ? { ...post, comment_count: commentCount }
+          : post,
+      ),
+    )
+  }, [])
+
+  const loadPosts = useCallback(async () => {
+    const response = await api.get('/posts', {
+      params: { ...filtersToParams(filters), page, limit: 10 },
+    })
+    return response.data.data
+  }, [filters, page])
+
+  useEffect(() => {
+    let active = true
+    api.get('/posts/meta')
+      .then((metaResponse) => {
+        if (!active) return
+        const { categories: postCategories, games: postGames, items: postItems } =
+          metaResponse.data.data
+        setCategories(postCategories)
+        setGames(postGames)
+        setItems(postItems)
+      })
+      .catch((error) => {
+        if (active) {
+          setOptionsError(error.response?.data?.message || 'Unable to load filters.')
+        }
+      })
+
+    return () => {
+      active = false
+    }
+  }, [])
+
+  useEffect(() => {
+    let active = true
+    loadPosts()
+      .then((data) => {
+        if (!active) return
+        setPosts(data.posts)
+        setPagination(data.pagination)
+        setListError('')
+      })
+      .catch((error) => {
+        if (active) {
+          setListError(error.response?.data?.message || 'Unable to load posts.')
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [loadPosts, refreshKey])
+
+  const updateFilter = (event) => {
+    setLoading(true)
+    setListError('')
+    setPage(1)
+    setFilters((current) => ({
+      ...current,
+      [event.target.name]: event.target.value,
+    }))
+  }
+
+  const handleSearch = (event) => {
+    event.preventDefault()
+    setLoading(true)
+    setListError('')
+    setPage(1)
+    setFilters((current) => ({ ...current, q: searchInput.trim() }))
+  }
+
+  const openCreateModal = () => {
+    setEditingPost(null)
+    setForm(emptyForm())
+    setModalOpen(true)
+  }
+
+  const openEditModal = (post) => {
+    setEditingPost(post)
+    setForm({
+      title: post.title,
+      type: post.type,
+      category_id: post.category_id == null ? '' : String(post.category_id),
+      game_id: post.game_id == null ? '' : String(post.game_id),
+      item_id: post.item_id == null ? '' : String(post.item_id),
+      price: post.price == null ? '' : String(post.price),
+      body: post.body,
+    })
+    setModalOpen(true)
+  }
+
+  const closeModal = () => {
+    if (saving) return
+    setModalOpen(false)
+    setEditingPost(null)
+  }
+
+  const handleFormChange = (event) => {
+    const { name, value } = event.target
+    setForm((current) => ({
+      ...current,
+      [name]: value,
+      ...(name === 'game_id' ? { item_id: '' } : {}),
+    }))
+  }
+
+  const handleSubmit = async (event) => {
+    event.preventDefault()
+    const payload = {
+      title: form.title.trim(),
+      type: form.type,
+      body: form.body.trim(),
+      category_id: form.category_id ? Number(form.category_id) : null,
+      game_id: form.game_id ? Number(form.game_id) : null,
+      item_id: form.item_id ? Number(form.item_id) : null,
+      price: form.price === '' ? null : Number(form.price),
+    }
+
+    setSaving(true)
+    try {
+      if (editingPost) {
+        await api.patch(`/posts/${editingPost.id}`, payload)
+        showToast('Post updated.')
+      } else {
+        await api.post('/posts', payload)
+        showToast('Post created.')
+      }
+      setModalOpen(false)
+      setEditingPost(null)
+      setPage(1)
+      setRefreshKey((key) => key + 1)
+    } catch (error) {
+      showToast(error.response?.data?.message || 'Unable to save post.', 'error')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const handleLike = async (post) => {
+    setLikingId(post.id)
+    try {
+      const response = post.liked_by_me
+        ? await api.delete(`/posts/${post.id}/like`)
+        : await api.post(`/posts/${post.id}/like`)
+      const { liked, likeCount } = response.data.data
+      setPosts((current) =>
+        current.map((item) =>
+          item.id === post.id
+            ? { ...item, liked_by_me: liked, like_count: likeCount }
+            : item
+        )
+      )
+    } catch (error) {
+      showToast(error.response?.data?.message || 'Unable to update like.', 'error')
+    } finally {
+      setLikingId(null)
+    }
+  }
+
+  const handleVote = async (post, verdict) => {
+    setVotingId(post.id)
+    try {
+      const response = await api.put(`/posts/${post.id}/vote`, {
+        verdict,
+        reason: voteReasons[post.id]?.trim() || null,
+      })
+      const { vote, breakdown } = response.data.data
+      setPosts((current) =>
+        current.map((item) =>
+          Number(item.id) === Number(post.id)
+            ? {
+                ...item,
+                user_vote: vote.verdict,
+                user_vote_reason: vote.reason,
+                vote_buy_count: breakdown.buy,
+                vote_wait_count: breakdown.wait,
+                vote_save_count: breakdown.save,
+              }
+            : item,
+        ),
+      )
+      setVoteReasons((current) => ({ ...current, [post.id]: vote.reason || '' }))
+      showToast('Your vote has been recorded.')
+    } catch (error) {
+      showToast(error.response?.data?.message || 'Unable to record your vote.', 'error')
+    } finally {
+      setVotingId(null)
+    }
+  }
+
+  const handleDelete = async () => {
+    if (!postToDelete) return
+    setDeleting(true)
+    try {
+      await api.delete(`/posts/${postToDelete.id}`)
+      showToast('Post deleted.')
+      setPostToDelete(null)
+      setRefreshKey((key) => key + 1)
+    } catch (error) {
+      showToast(error.response?.data?.message || 'Unable to delete post.', 'error')
+    } finally {
+      setDeleting(false)
+    }
+  }
+
+  return (
+    <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-14">
+      <header className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="text-sm font-semibold uppercase tracking-[0.16em] text-teal-300">
+            Community
+          </p>
+          <h1 className="mt-2 text-3xl font-bold tracking-tight text-white">Posts</h1>
+          <p className="mt-2 text-slate-400">
+            Share recommendations, ask questions, and learn from other players.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="secondary" onClick={openCreateModal}>New post</Button>
+          <Button
+            onClick={() => {
+              setEditingPost(null)
+              setForm({ ...emptyForm(), type: 'evaluation' })
+              setModalOpen(true)
+            }}
+          >
+            New evaluation
+          </Button>
+        </div>
+      </header>
+
+      <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_auto_auto]">
+        <form onSubmit={handleSearch} className="flex gap-2">
+          <Input
+            label="Search"
+            name="search"
+            value={searchInput}
+            onChange={(event) => setSearchInput(event.target.value)}
+            placeholder="Search posts…"
+          />
+          <Button type="submit" variant="secondary" className="mt-6 shrink-0">
+            Search
+          </Button>
+        </form>
+        <Select label="Category" name="category_id" value={filters.category_id} onChange={updateFilter}>
+          <option value="">All categories</option>
+          {categories.map((category) => (
+            <option key={category.id} value={category.id}>{category.name}</option>
+          ))}
+        </Select>
+        <Select label="Sort" name="sort" value={filters.sort} onChange={updateFilter}>
+          <option value="newest">Newest</option>
+          <option value="popular">Most liked</option>
+        </Select>
+      </div>
+
+      {optionsError && (
+        <p role="alert" className="mb-4 rounded-xl border border-rose-400/30 bg-rose-500/10 p-3.5 text-sm text-rose-200 backdrop-blur-md">
+          {optionsError}
+        </p>
+      )}
+
+      {listError ? (
+        <EmptyState title="Posts unavailable" description={listError} />
+      ) : loading ? (
+        <Card className="p-6"><Loader label="Loading posts…" /></Card>
+      ) : posts.length === 0 ? (
+        <EmptyState
+          title="No posts found"
+          description="Be the first to start a discussion."
+          actionLabel="New post"
+          onAction={openCreateModal}
+        />
+      ) : (
+        <div className="space-y-3">
+          {posts.map((post) => {
+            const isOwner = user?.id === post.user_id
+            return (
+              <Card key={post.id} className="p-4 sm:p-5">
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2 className="break-words text-lg font-semibold text-white">
+                        {post.title}
+                      </h2>
+                      <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-xs text-slate-300 backdrop-blur-md">
+                        {typeLabel(post.type)}
+                      </span>
+                      {post.category_name && (
+                        <span className="rounded-full border border-teal-300/20 bg-teal-400/10 px-2.5 py-1 text-xs text-teal-200">
+                          {post.category_name}
+                        </span>
+                      )}
+                      {post.is_pinned ? (
+                        <span className="rounded-full border border-amber-300/30 bg-amber-400/10 px-2.5 py-1 text-xs text-amber-200">
+                          Pinned
+                        </span>
+                      ) : null}
+                      {post.is_locked ? (
+                        <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-xs text-slate-400">
+                          Locked
+                        </span>
+                      ) : null}
+                    </div>
+                    <p className="mt-1 text-sm text-slate-400">
+                      by {post.author_username} · {timeAgo(post.created_at)}
+                      {post.game_title ? ` · ${post.game_title}` : ''}
+                      {post.item_name ? ` · ${post.item_name}` : ''}
+                      {post.price != null ? ` · $${Number(post.price).toFixed(2)}` : ''}
+                    </p>
+                    <p className="mt-3 line-clamp-3 whitespace-pre-wrap text-sm leading-6 text-slate-300">
+                      {post.body}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 flex-col items-start gap-3 sm:items-end">
+                    <div className="flex items-center gap-2 text-sm text-slate-400">
+                      <Button
+                        variant={post.liked_by_me ? 'secondary' : 'ghost'}
+                        onClick={() => handleLike(post)}
+                        disabled={likingId === post.id}
+                        aria-label={post.liked_by_me ? 'Unlike post' : 'Like post'}
+                        className={post.liked_by_me ? 'border-teal-300/30 text-teal-200' : ''}
+                      >
+                        <HeartIcon filled={Boolean(post.liked_by_me)} />
+                        {Number(post.like_count)}
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        onClick={() =>
+                          setOpenCommentsPostId((current) =>
+                            Number(current) === Number(post.id) ? null : post.id,
+                          )
+                        }
+                        aria-expanded={Number(openCommentsPostId) === Number(post.id)}
+                        aria-label={`View comments on ${post.title}`}
+                        className="min-h-9 gap-1.5 border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs text-slate-300 backdrop-blur-md"
+                      >
+                        <CommentIcon /> {Number(post.comment_count)}
+                      </Button>
+                    </div>
+                    {isOwner && (
+                      <div className="flex gap-2">
+                        <Button variant="secondary" onClick={() => openEditModal(post)}>
+                          Edit
+                        </Button>
+                        <Button variant="danger" onClick={() => setPostToDelete(post)}>
+                          Delete
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+                {post.type === 'evaluation' && (
+                  <EvaluationVoting
+                    post={post}
+                    reason={voteReasons[post.id] ?? post.user_vote_reason ?? ''}
+                    onReasonChange={(reason) =>
+                      setVoteReasons((current) => ({ ...current, [post.id]: reason }))
+                    }
+                    onVote={handleVote}
+                    busy={votingId === post.id}
+                  />
+                )}
+                {Number(openCommentsPostId) === Number(post.id) && (
+                  <CommentThread
+                    post={post}
+                    userId={user?.id}
+                    onCountChange={updateCommentCount}
+                  />
+                )}
+              </Card>
+            )
+          })}
+        </div>
+      )}
+
+      <Pagination
+        page={pagination.page}
+        totalPages={pagination.totalPages}
+        onPageChange={(nextPage) => {
+          setLoading(true)
+          setPage(nextPage)
+        }}
+        className="mt-8"
+      />
+
+      <Modal
+        open={modalOpen}
+        onClose={closeModal}
+        title={
+          editingPost
+            ? 'Edit post'
+            : form.type === 'evaluation'
+              ? 'New purchase evaluation'
+              : 'New post'
+        }
+        size="max-w-2xl"
+        footer={
+          <>
+            <Button variant="secondary" onClick={closeModal} disabled={saving}>
+              Cancel
+            </Button>
+            <Button type="submit" form="post-form" disabled={saving}>
+              {saving
+                ? 'Saving…'
+                : editingPost
+                  ? 'Save changes'
+                  : form.type === 'evaluation'
+                    ? 'Publish evaluation'
+                    : 'Post'}
+            </Button>
+          </>
+        }
+      >
+        <form id="post-form" onSubmit={handleSubmit} className="grid gap-4 sm:grid-cols-2">
+          <div className="sm:col-span-2">
+            <Input
+              label="Title"
+              name="title"
+              value={form.title}
+              onChange={handleFormChange}
+              maxLength={200}
+              required
+              placeholder="What's on your mind?"
+            />
+          </div>
+          <Select label="Type" name="type" value={form.type} onChange={handleFormChange} required>
+            {postTypes.map(([value, label]) => (
+              <option key={value} value={value}>{label}</option>
+            ))}
+          </Select>
+          <Select label="Category (optional)" name="category_id" value={form.category_id} onChange={handleFormChange}>
+            <option value="">No category</option>
+            {categories.map((category) => (
+              <option key={category.id} value={category.id}>{category.name}</option>
+            ))}
+          </Select>
+          <Select
+            label={form.type === 'evaluation' ? 'Game' : 'Game (optional)'}
+            name="game_id"
+            value={form.game_id}
+            onChange={handleFormChange}
+            required={form.type === 'evaluation'}
+          >
+            <option value="">No game selected</option>
+            {games.map((game) => (
+              <option key={game.id} value={game.id}>{game.title}</option>
+            ))}
+          </Select>
+          {form.type === 'evaluation' && (
+            <Select
+              label="Item (optional)"
+              name="item_id"
+              value={form.item_id}
+              onChange={handleFormChange}
+              disabled={!form.game_id}
+            >
+              <option value="">
+                {form.game_id ? 'Evaluate the game itself' : 'Select a game first'}
+              </option>
+              {items
+                .filter((item) => Number(item.game_id) === Number(form.game_id))
+                .map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name}
+                  </option>
+                ))}
+            </Select>
+          )}
+          {form.type === 'evaluation' && (
+            <Input
+              label="Price paid"
+              name="price"
+              type="number"
+              inputMode="decimal"
+              min="0"
+              step="0.01"
+              value={form.price}
+              onChange={handleFormChange}
+              placeholder="0.00"
+              required
+            />
+          )}
+          <div className="space-y-1.5 sm:col-span-2">
+            <label htmlFor="post-body" className="block text-sm font-medium text-slate-200">
+              Body
+            </label>
+            <textarea
+              id="post-body"
+              name="body"
+              value={form.body}
+              onChange={handleFormChange}
+              maxLength={10000}
+              rows={6}
+              required
+              className={glassField}
+              placeholder="Share the details, pros and cons, or your experience…"
+            />
+          </div>
+        </form>
+      </Modal>
+
+      <ConfirmDialog
+        open={Boolean(postToDelete)}
+        onClose={() => {
+          if (!deleting) setPostToDelete(null)
+        }}
+        onConfirm={handleDelete}
+        title="Delete post?"
+        message={`Delete “${postToDelete?.title || ''}”? This cannot be undone.`}
+        confirmText="Delete post"
+        busy={deleting}
+      />
+    </div>
+  )
+}
+
+function EvaluationVoting({ post, reason, onReasonChange, onVote, busy }) {
+  const counts = {
+    buy: Number(post.vote_buy_count || 0),
+    wait: Number(post.vote_wait_count || 0),
+    save: Number(post.vote_save_count || 0),
+  }
+  const total = counts.buy + counts.wait + counts.save
+  const options = [
+    { verdict: 'buy', label: 'Buy', color: 'bg-teal-400', selected: 'border-teal-300/50 bg-teal-400/15 text-teal-100' },
+    { verdict: 'wait', label: 'Wait', color: 'bg-amber-300', selected: 'border-amber-300/50 bg-amber-300/15 text-amber-100' },
+    { verdict: 'save', label: 'Save', color: 'bg-rose-400', selected: 'border-rose-300/50 bg-rose-400/15 text-rose-100' },
+  ]
+
+  return (
+    <section className="mt-5 rounded-2xl border border-teal-300/15 bg-slate-950/35 p-4 sm:p-5">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <h3 className="font-semibold text-white">Should you buy it?</h3>
+          <p className="mt-1 text-xs text-slate-400">
+            Community purchase evaluation
+            {post.price != null ? ` · Price: $${Number(post.price).toFixed(2)}` : ''}
+          </p>
+        </div>
+        {post.user_vote && (
+          <span className="rounded-full border border-teal-300/20 bg-teal-400/10 px-2.5 py-1 text-xs text-teal-200">
+            Your vote: {post.user_vote}
+          </span>
+        )}
+      </div>
+
+      <div className="mt-4">
+        <div
+          role="img"
+          aria-label={`Vote breakdown: ${counts.buy} buy, ${counts.wait} wait, ${counts.save} save`}
+          className="flex h-3 overflow-hidden rounded-full bg-white/10"
+        >
+          {options.map((option) => (
+            <span
+              key={option.verdict}
+              className={option.color}
+              style={{ width: total ? `${(counts[option.verdict] / total) * 100}%` : '0%' }}
+            />
+          ))}
+        </div>
+        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-400">
+          {options.map((option) => (
+            <span key={option.verdict}>
+              <span className="font-medium capitalize text-slate-200">{option.label}</span>
+              {' '}{counts[option.verdict]}
+            </span>
+          ))}
+          <span className="ml-auto">{total} {total === 1 ? 'vote' : 'votes'}</span>
+        </div>
+      </div>
+
+      <div className="mt-4 space-y-3">
+        <label htmlFor={`vote-reason-${post.id}`} className="block text-xs font-medium text-slate-300">
+          Optional reason for your vote
+        </label>
+        <textarea
+          id={`vote-reason-${post.id}`}
+          value={reason}
+          onChange={(event) => onReasonChange(event.target.value)}
+          maxLength={500}
+          rows={2}
+          placeholder="Share a little context (optional)"
+          className="w-full rounded-xl border border-white/10 bg-white/[0.035] px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-teal-300/50 focus:outline-none focus:ring-2 focus:ring-teal-300/15"
+        />
+        <div className="flex flex-wrap gap-2">
+          {options.map((option) => (
+            <Button
+              key={option.verdict}
+              variant="secondary"
+              onClick={() => onVote(post, option.verdict)}
+              disabled={busy}
+              aria-pressed={post.user_vote === option.verdict}
+              className={post.user_vote === option.verdict ? option.selected : ''}
+            >
+              {busy && post.user_vote === option.verdict ? 'Saving…' : option.label}
+            </Button>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}
