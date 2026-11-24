@@ -40,12 +40,15 @@ export default function Register() {
   }
 
   return (
-    <div className="flex flex-1 items-center justify-center px-4 py-10 sm:px-6 sm:py-16">
-      <Card className="w-full max-w-sm p-6 sm:p-8">
-        <h1 className="text-2xl font-bold text-white">Create your account</h1>
-        <p className="mt-1 text-sm text-slate-400">
-          Join a community that games with intention.
-        </p>
+    <div className="mx-auto w-full max-w-[1440px] px-6 pb-16 pt-12 sm:px-10 lg:px-20 lg:pt-14">
+      <h1 className="text-[32px] font-bold text-white sm:text-[40px]">Start playing smarter.</h1>
+      <p className="mt-2 text-slate-400">Create an account and make room for the games you love.</p>
+      <div className="mt-8 grid items-center gap-8 lg:grid-cols-[1.1fr_0.9fr]">
+      <Card className="hidden p-6 lg:block">
+        <h2 className="text-[28px] font-bold text-white">Make your next purchase a choice.</h2>
+        <p className="mt-4 text-base text-slate-400">Track spending, set a comfortable budget, and ask players who get it.</p>
+      </Card>
+      <Card className="w-full max-w-[520px] p-6">
         {error && (
           <p
             role="alert"
@@ -56,12 +59,13 @@ export default function Register() {
         )}
         <form onSubmit={handleSubmit} className="mt-5 space-y-4">
           <Input
-            label="Username"
+            label="Display name"
             name="username"
             autoComplete="username"
             minLength={3}
             maxLength={30}
             value={form.username}
+            placeholder="Your gamer tag"
             onChange={handleChange}
             required
           />
@@ -71,6 +75,7 @@ export default function Register() {
             type="email"
             autoComplete="email"
             value={form.email}
+            placeholder="you@example.com"
             onChange={handleChange}
             required
           />
@@ -81,21 +86,23 @@ export default function Register() {
             autoComplete="new-password"
             minLength={8}
             hint="At least 8 characters"
+            placeholder="At least 8 characters"
             value={form.password}
             onChange={handleChange}
             required
           />
-          <Button type="submit" disabled={busy} className="w-full">
-            {busy ? 'Creating account…' : 'Register'}
+          <Button type="submit" disabled={busy} className="min-h-[56px]">
+            {busy ? 'Creating account…' : 'Create account'}
           </Button>
         </form>
         <p className="mt-4 text-sm text-slate-400">
-          Have an account?{' '}
+          Already have an account?{' '}
           <Link to="/login" className="text-teal-300 transition-colors hover:text-teal-200">
             Log in
           </Link>
         </p>
       </Card>
+      </div>
     </div>
   )
 }

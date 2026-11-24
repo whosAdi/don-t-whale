@@ -1,0 +1,78 @@
+import { afterAll, beforeAll, describe, expect, test } from 'vitest'
+import { signInWithEmailAndPassword, signOut } from 'firebase/auth'
+import api from '../src/api/firestoreApi'
+import { firebaseAuth } from '../src/api/firebase'
+
+const member = { email: 'member@example.test', password: 'DemoPass123!' }
+const admin = { email: 'admin@example.test', password: 'DemoPass123!' }
+
+describe('Firestore app actions against local demo emulators', () => {
+  beforeAll(async () => { await signInWithEmailAndPassword(firebaseAuth, member.email, member.password) })
+  afterAll(async () => { await signOut(firebaseAuth) })
+
+  test('loads personal finance and community screens', async () => {
+    const [budget, expenses, wishlist, posts, comments, profile, notices] = await Promise.all([
+      api.get('/budget/current'), api.get('/expenses'), api.get('/wishlist'),
+      api.get('/posts'), api.get('/posts/1/comments'), api.get('/profile/me'), api.get('/notifications'),
+    ])
+    expect(budget.data.data.budget).toBe(100)
+    expect(expenses.data.data.expenses[0].game_title).toBe('Test Game')
+    expect(wishlist.data.data.items[0].title).toBe('Next Game')
+    expect(posts.data.data.posts[0].author_username).toBe('member')
+    expect(comments.data.data.comments[0].author_username).toBe('friend')
+    expect(profile.data.data.user.username).toBe('member')
+    expect(notices.data.data.replies[0].author).toBe('friend')
+  })
+
+  test('saves a budget and expense, then removes the expense', async () => {
+    expect((await api.put('/budget/current', { amount: 120 })).data.data.budget).toBe(120)
+    const created = (await api.post('/expenses', {
+      title: 'Second Game', type: 'game', amount: 15, expense_date: new Date().toISOString().slice(0, 10),
+      game_id: 1, platform_id: 1,
+    })).data.data.expense
+    expect(created.game_title).toBe('Test Game')
+    expect((await api.get('/expenses')).data.data.totals.count).toBe(2)
+    await api.delete(`/expenses/${created.id}`)
+    expect((await api.get('/expenses')).data.data.totals.count).toBe(1)
+  })
+
+  test('records a wishlist purchase and check-in atomically', async () => {
+    const result = (await api.post('/wishlist/1/purchase', {
+      amount: 20, purchase_date: new Date().toISOString().slice(0, 10), expense_type: 'game', mood: 'happy', regret_rating: 2,
+    })).data.data
+    expect(result.wishlist_id).toBe(1)
+    expect((await api.get('/wishlist')).data.data.items.find((item) => item.id === 1).status).toBe('purchased')
+    await api.patch('/wishlist/1/check-in', { regret_rating: 3, still_playing: false })
+    const item = (await api.get('/wishlist')).data.data.items.find((entry) => entry.id === 1)
+    expect(item.regret_rating).toBe(3)
+    expect(item.still_playing).toBe(0)
+  })
+
+  test('creates, likes, comments on, and deletes a post', async () => {
+    const post = (await api.post('/posts', {
+      title: 'A new discussion', type: 'discussion', body: 'Trying out Firestore', category_id: 1,
+    })).data.data.post
+    expect(post.author_username).toBe('member')
+    expect((await api.post(`/posts/${post.id}/like`)).data.data.likeCount).toBe(1)
+    const comment = (await api.post(`/posts/${post.id}/comments`, { body: 'First reply' })).data.data.comment
+    expect(comment.body).toBe('First reply')
+    await api.delete(`/posts/${post.id}/comments/${comment.id}`)
+    await api.delete(`/posts/${post.id}`)
+    await expect(api.get(`/posts/${post.id}`)).rejects.toThrow('Post not found')
+  })
+
+  test('staff dashboard and catalog load with restricted access', async () => {
+    await expect(api.get('/admin/stats')).rejects.toThrow()
+    await signOut(firebaseAuth)
+    await signInWithEmailAndPassword(firebaseAuth, admin.email, admin.password)
+    const [stats, users, catalog, moderation, analytics] = await Promise.all([
+      api.get('/admin/stats'), api.get('/admin/users'), api.get('/admin/catalog'),
+      api.get('/admin/moderation'), api.get('/admin/analytics'),
+    ])
+    expect(stats.data.data.totalUsers).toBe(3)
+    expect(users.data.data.users.length).toBe(3)
+    expect(catalog.data.data.games[0].title).toBe('Test Game')
+    expect(moderation.data.data.posts[0].title).toBe('Welcome')
+    expect(analytics.data.data.spending).toBeGreaterThan(0)
+  })
+})

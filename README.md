@@ -1,83 +1,63 @@
 # Don't Whale
 
-Don't Whale is a personal finance and community web application. Users can manage budgets and expenses, create posts, comment, and maintain profiles. Admin and moderator tools are available for site management.
+Don't Whale tracks game spending, wishlists, and community discussions. The web app uses Firebase Authentication and Cloud Firestore. Firebase Hosting serves the production build. The legacy Express/MySQL API remains in `server/` for migration reference; the web app no longer calls it.
 
-## Features
+## Firebase project
 
-- User registration and login
-- Budget and expense tracking
-- Community posts, comments, and public profiles
-- Admin and moderator dashboard
+- Project ID: `domnt-cb6f6`
+- Plan: Spark (free)
+- Firestore database: Standard, `asia-southeast1`
+- Authentication: Email/Password
+- Web app configuration: copy `client/.env.example` to `client/.env`. Firebase web API keys identify a project and are not service account secrets. Keep administrator keys out of the repository.
 
-## Tech stack
+The November 25, 2026 snapshot imported 24 rows from 16 MySQL tables, plus three public profile documents and three Firebase Authentication accounts. The import verified collection counts. Password hashes were imported into Authentication and were not stored in Firestore. The MySQL source was not changed.
 
-- Frontend: React, Vite, React Router, and Tailwind CSS
-- Backend: Node.js, Express, and MySQL
-
-## Prerequisites
-
-- Node.js and npm
-- MySQL
-
-## Local development
-
-### 1. Configure the backend
-
-Create `server/.env` with your local settings:
-
-```env
-PORT=5000
-CLIENT_URL=http://localhost:5173
-DB_HOST=localhost
-DB_USER=your_mysql_user
-DB_PASSWORD=your_mysql_password
-DB_NAME=dont_whale
-JWT_SECRET=replace_with_a_long_random_secret
-JWT_EXPIRES_IN=7d
-```
-
-Create the MySQL database and configure the existing application schema before starting the API. The repository does not include the full base schema. For custom game and catalog names, apply the additive migrations to a database that already has the application tables:
+## Run locally
 
 ```powershell
-mysql -u your_mysql_user -p dont_whale < server/migrations/002_add_custom_wishlist_labels.sql
-mysql -u your_mysql_user -p dont_whale < server/migrations/003_add_custom_game_and_item_labels.sql
-```
-
-Install dependencies and run the API:
-
-```powershell
-cd server
-npm install
+cd client
+npm ci
+Copy-Item .env.example .env
 npm run dev
 ```
 
-The API listens on `http://localhost:5000` by default. Its health endpoint is `http://localhost:5000/api/health`.
+For a fully local demo, start the Firebase emulators from the repository root, seed fake accounts, and run the client in emulator mode:
 
-### 2. Configure the frontend
-
-Optionally create `client/.env.local` to set the API URL (the default is shown):
-
-```env
-VITE_API_URL=http://localhost:5000/api
+```powershell
+cd client
+npm ci
+cd ..
+./client/node_modules/.bin/firebase emulators:start --only auth,firestore --project demo-dont-whale
 ```
 
 In another terminal:
 
 ```powershell
-cd client
-npm install
-npm run dev
+cd server
+npm ci
+$env:FIREBASE_PROJECT_ID='demo-dont-whale'
+$env:FIRESTORE_EMULATOR_HOST='127.0.0.1:8080'
+$env:FIREBASE_AUTH_EMULATOR_HOST='127.0.0.1:9099'
+npm run seed:emulator
+cd ../client
+Copy-Item .env.emulator.example .env.emulator
+npm run dev -- --mode emulator
 ```
 
-Vite prints the local frontend URL when it starts.
+The fake demo account `member@example.test` uses password `DemoPass123!`. The emulator database is separate from the live project.
 
-## Checks
+## Verify and deploy
 
-Run these from their respective directories:
+With emulators running, run `npm run test:rules` and `npm run test:flows` from `client/`. The rules test clears emulator Firestore data, so reseed the demo before flow tests. Run `npm run lint` and `npm run build` from `client/` for code checks.
+
+From the repository root, a Firebase CLI session authorized for `domnt-cb6f6` can deploy the reviewed rules and built site:
 
 ```powershell
-npm run lint
-npm run build
+./client/node_modules/.bin/firebase deploy --only firestore:rules,hosting --project domnt-cb6f6
 ```
 
-Do not commit `.env` files or real credentials.
+Rules are in `firestore.rules`. They restrict personal finance to its owner, public discussion to active members, and moderation and catalog changes to staff. Public profiles contain only display fields. Profile avatars are stored as small data URLs in Firestore because Cloud Storage uploads are not available on Spark.
+
+## Migration scripts
+
+`server/scripts/firestoreMigration.js` previews or repeats the MySQL import. For a repeat upload, back up MySQL, supply `FIREBASE_PROJECT_ID` and a temporary `GOOGLE_APPLICATION_CREDENTIALS` service account JSON path outside the repository, then run `npm run migrate:firestore -- --apply` from `server/`. Remove the key afterward. The script uses stable document IDs and verifies collection counts.

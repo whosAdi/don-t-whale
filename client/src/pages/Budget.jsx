@@ -114,23 +114,18 @@ export default function Budget() {
           : null
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 sm:py-14">
+    <div className="mx-auto w-full max-w-[1440px] px-6 pb-16 pt-12 sm:px-10 lg:px-20 lg:pt-14">
       <header className="mb-8">
-        <p className="text-sm font-semibold uppercase tracking-[0.16em] text-teal-300">
-          Spending with intention
-        </p>
-        <h1 className="mt-2 text-3xl font-bold tracking-tight text-white">Monthly budget</h1>
+        <h1 className="text-[32px] font-bold text-white sm:text-[40px]">Your spending plan.</h1>
         <p className="mt-2 text-slate-400">
-          {formatMonth(summary.month)} · Set a comfortable limit and keep an eye on your spending.
+          A clear view of what&apos;s left this month.
         </p>
       </header>
 
-      <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
-        <Card className="p-5 sm:p-6">
-          <h2 className="text-lg font-semibold text-white">Spending summary</h2>
-          <p className="mt-1 text-sm text-slate-400">
-            Your expenses recorded this month
-          </p>
+      <div className="grid items-center gap-8 lg:grid-cols-[1.4fr_0.9fr]">
+        <Card className="p-6">
+          <p className="text-sm text-slate-400">{formatMonth(summary.month)}</p>
+          <h2 className="mt-4 text-3xl font-bold text-white">₱ {formatAmount(summary.spent)} of {summary.budget === null ? 'no limit' : `₱ ${formatAmount(summary.budget)}`}</h2>
 
           <div className="mt-6 grid grid-cols-2 gap-4">
             <div className="glass-soft rounded-xl p-4">
@@ -171,28 +166,19 @@ export default function Budget() {
                 aria-valuemin={0}
                 aria-valuemax={100}
                 aria-valuenow={Math.min(Math.max(percentUsed, 0), 100)}
-                className="h-2.5 overflow-hidden rounded-full bg-white/10"
+                className="h-2.5 overflow-hidden rounded-full bg-[#1e293b]"
               >
                 <div
                   className={`h-full rounded-full transition-all duration-300 ${
                     percentUsed >= 100
-                      ? 'bg-gradient-to-r from-rose-400 to-rose-300'
+                      ? 'bg-rose-400'
                       : percentUsed >= 80
-                        ? 'bg-gradient-to-r from-amber-400 to-amber-300'
-                        : 'bg-gradient-to-r from-teal-400 to-cyan-300'
+                        ? 'bg-amber-400'
+                        : 'bg-teal-400'
                   }`}
                   style={{ width: `${progressWidth}%` }}
                 />
               </div>
-              {warning && (
-                <div
-                  role="status"
-                  className={`mt-4 rounded-xl border p-4 backdrop-blur-md ${warning.color}`}
-                >
-                  <p className="font-semibold">{warning.title}</p>
-                  <p className="mt-1 text-sm leading-6">{warning.message}</p>
-                </div>
-              )}
             </div>
           )}
 
@@ -202,7 +188,12 @@ export default function Budget() {
           </p>
         </Card>
 
-        <Card className="p-5 sm:p-6">
+        <Card className="p-6">
+          {warning && <div role="status" className="mb-5">
+            <h2 className="text-xl font-bold text-amber-400">Heads up: you&apos;re at {percentUsed.toFixed(0)}%</h2>
+            <p className="mt-4 text-sm text-slate-400">{warning.message}</p>
+            <p className="mt-3 text-xs text-slate-400">We&apos;ll warn you again if you reach 100%.</p>
+          </div>}
           <h2 className="text-lg font-semibold text-white">
             {summary.budget === null ? 'Set your budget' : 'Update your budget'}
           </h2>

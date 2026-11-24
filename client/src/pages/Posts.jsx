@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import api from '../api/axios'
 import Button from '../components/ui/Button'
 import Card from '../components/ui/Card'
@@ -349,54 +350,39 @@ export default function Posts() {
   }
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-14">
-      <header className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div className="mx-auto w-full max-w-[1440px] px-6 pb-16 pt-12 sm:px-10 lg:px-20 lg:pt-14">
+      <header className="mb-8">
         <div>
-          <p className="text-sm font-semibold uppercase tracking-[0.16em] text-teal-300">
-            Community
+          <h1 className="text-[32px] font-bold text-white sm:text-[40px]"><span className="md:hidden">Ask the community</span><span className="hidden md:inline">Good advice travels.</span></h1>
+          <p className="mt-2 hidden text-slate-400 md:block">
+            Real players helping each other make better calls.
           </p>
-          <h1 className="mt-2 text-3xl font-bold tracking-tight text-white">Posts</h1>
-          <p className="mt-2 text-slate-400">
-            Share recommendations, ask questions, and learn from other players.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="secondary" onClick={openCreateModal}>New post</Button>
-          <Button
-            onClick={() => {
-              setEditingPost(null)
-              setForm({ ...emptyForm(), type: 'evaluation' })
-              setModalOpen(true)
-            }}
-          >
-            New evaluation
-          </Button>
         </div>
       </header>
 
-      <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_auto_auto]">
+      <div className="mb-8 grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-[360px_190px_180px_auto]">
         <form onSubmit={handleSearch} className="flex gap-2">
           <Input
             label="Search"
             name="search"
             value={searchInput}
             onChange={(event) => setSearchInput(event.target.value)}
-            placeholder="Search posts…"
+            placeholder="Search a game or topic"
           />
-          <Button type="submit" variant="secondary" className="mt-6 shrink-0">
-            Search
-          </Button>
+          <Button type="submit" variant="secondary" className="mt-6 shrink-0">Search</Button>
         </form>
         <Select label="Category" name="category_id" value={filters.category_id} onChange={updateFilter}>
           <option value="">All categories</option>
-          {categories.map((category) => (
-            <option key={category.id} value={category.id}>{category.name}</option>
-          ))}
+          {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
         </Select>
         <Select label="Sort" name="sort" value={filters.sort} onChange={updateFilter}>
           <option value="newest">Newest</option>
           <option value="popular">Most liked</option>
         </Select>
+        <div className="flex flex-wrap gap-2">
+          <Button as={Link} to="/posts/new" className="min-h-[72px]">Create post</Button>
+          <Button as={Link} to="/evaluations/new" variant="secondary">Evaluation</Button>
+        </div>
       </div>
 
       {optionsError && (
@@ -405,6 +391,8 @@ export default function Posts() {
         </p>
       )}
 
+      <div className="grid items-start gap-8 lg:grid-cols-[1.65fr_1fr]">
+      <div>
       {listError ? (
         <EmptyState title="Posts unavailable" description={listError} />
       ) : loading ? (
@@ -425,9 +413,7 @@ export default function Posts() {
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="break-words text-lg font-semibold text-white">
-                        {post.title}
-                      </h2>
+                      <h2 className="break-words text-lg font-semibold text-white"><Link to={`/posts/${post.id}`} className="hover:text-teal-300">{post.title}</Link></h2>
                       <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-xs text-slate-300 backdrop-blur-md">
                         {typeLabel(post.type)}
                       </span>
@@ -518,6 +504,16 @@ export default function Posts() {
           })}
         </div>
       )}
+      </div>
+      <Card as="aside" className="hidden p-6 lg:block">
+        <h2 className="text-xl font-bold text-white">Popular topics</h2>
+        <div className="mt-4 flex flex-col gap-3 text-sm text-teal-300">
+          <button type="button" onClick={() => { setSearchInput('sales'); setPage(1); setFilters((current) => ({ ...current, q: 'sales' })) }} className="w-fit text-left hover:text-teal-200">Seasonal sales</button>
+          <button type="button" onClick={() => { setSearchInput('backlog'); setPage(1); setFilters((current) => ({ ...current, q: 'backlog' })) }} className="w-fit text-left hover:text-teal-200">Backlog tips</button>
+          <button type="button" onClick={() => { setSearchInput('subscription'); setPage(1); setFilters((current) => ({ ...current, q: 'subscription' })) }} className="w-fit text-left hover:text-teal-200">Subscriptions</button>
+        </div>
+      </Card>
+      </div>
 
       <Pagination
         page={pagination.page}

@@ -1,0 +1,138 @@
+import { useEffect, useRef, useState } from 'react'
+import {
+    createUserWithEmailAndPassword,
+    deleteUser,
+    onAuthStateChanged,
+    signInWithEmailAndPassword,
+    signOut,
+    updateProfile,
+} from 'firebase/auth'
+import { collection, doc, getDoc, getDocs, onSnapshot, writeBatch } from 'firebase/firestore'
+import { firebaseAuth, firestore } from '../api/firebase'
+import AuthContext from './authContext'
+
+const safeUser = (account) => ({
+    id: account.id,
+    username: account.username,
+    email: account.email,
+    role: account.role,
+    status: account.status,
+    avatar: account.avatar,
+})
+
+function authError(error) {
+    const messages = {
+        'auth/invalid-credential': 'Invalid email or password.',
+        'auth/user-disabled': 'Your account is unavailable.',
+        'auth/email-already-in-use': 'That email is already in use.',
+        'auth/weak-password': 'Password must be at least 8 characters.',
+        'auth/network-request-failed': 'Unable to connect. Please check your connection and try again.',
+    }
+    const message = messages[error?.code] || error?.message || 'Unable to complete the request.'
+    const wrapped = new Error(message)
+    wrapped.response = { data: { message } }
+    return wrapped
+}
+
+export function AuthProvider({ children }) {
+    const [user, setUser] = useState(null)
+    const [loading, setLoading] = useState(() => Boolean(firebaseAuth && firestore))
+    const creatingRef = useRef(false)
+    const watchRef = useRef(null)
+
+    useEffect(() => {
+        if (!firebaseAuth || !firestore) {
+            return
+        }
+        let stopAccount = null
+        watchRef.current = (current) => {
+            if (stopAccount) stopAccount()
+            stopAccount = onSnapshot(doc(firestore, 'users', current.uid), (snapshot) => {
+                const account = snapshot.data()
+                if (!account || account.status !== 'active') {
+                    sessionStorage.setItem('auth_notice', account ? `Your account is ${account.status}.` : 'Account profile is unavailable.')
+                    setUser(null)
+                    signOut(firebaseAuth)
+                } else {
+                    setUser(safeUser(account))
+                }
+                setLoading(false)
+            }, () => {
+                setUser(null)
+                setLoading(false)
+                sessionStorage.setItem('auth_notice', 'Unable to load your account. Please try again.')
+            })
+        }
+        const stopAuth = onAuthStateChanged(firebaseAuth, (current) => {
+            if (stopAccount) { stopAccount(); stopAccount = null }
+            if (!current) {
+                setUser(null)
+                setLoading(false)
+                return
+            }
+            if (!creatingRef.current) watchRef.current(current)
+        })
+        return () => { stopAuth(); if (stopAccount) stopAccount(); watchRef.current = null }
+    }, [])
+
+    const login = async (email, password) => {
+        try {
+            const credential = await signInWithEmailAndPassword(firebaseAuth, email, password)
+            const snapshot = await getDoc(doc(firestore, 'users', credential.user.uid))
+            const account = snapshot.data()
+            if (!account || account.status !== 'active') {
+                await signOut(firebaseAuth)
+                throw new Error(account ? `Your account is ${account.status}.` : 'Account profile is unavailable.')
+            }
+            const result = safeUser(account)
+            setUser(result)
+            return result
+        } catch (error) {
+            throw authError(error)
+        }
+    }
+
+    const register = async (username, email, password) => {
+        const name = username.trim()
+        const existing = await getDocs(collection(firestore, 'public_profiles'))
+        if (existing.docs.some((item) => item.data().username?.toLowerCase() === name.toLowerCase())) {
+            throw authError(new Error('That username is already in use.'))
+        }
+        creatingRef.current = true
+        let credential
+        try {
+            credential = await createUserWithEmailAndPassword(firebaseAuth, email, password)
+            const uid = credential.user.uid
+            await updateProfile(credential.user, { displayName: name })
+            const account = { id: uid, username: name, email: credential.user.email, role: 'user', status: 'active', avatar: null, bio: null, preferred_platform: null, created_at: new Date().toISOString() }
+            const batch = writeBatch(firestore)
+            batch.set(doc(firestore, 'users', uid), account)
+            batch.set(doc(firestore, 'public_profiles', uid), {
+                id: uid, username: name, avatar: null, bio: null, preferred_platform: null, status: 'active',
+            })
+            await batch.commit()
+            const result = safeUser(account)
+            setUser(result)
+            setLoading(false)
+            watchRef.current?.(credential.user)
+            return result
+        } catch (error) {
+            if (credential) await deleteUser(credential.user).catch(() => {})
+            await signOut(firebaseAuth)
+            throw authError(error)
+        } finally {
+            creatingRef.current = false
+        }
+    }
+
+    const logout = async () => {
+        await signOut(firebaseAuth)
+        setUser(null)
+    }
+
+    const updateUser = (updatedUser) => {
+        setUser((current) => current ? { ...current, ...updatedUser } : current)
+    }
+
+    return <AuthContext.Provider value={{ user, loading, login, register, logout, updateUser }}>{children}</AuthContext.Provider>
+}

@@ -2,6 +2,7 @@
 **/.env
 **/.env.*
 !**/.env.example
+!**/.env.emulator.example
 
 # Local tooling configuration
 .devin/config.local.json
@@ -10,3 +11,9 @@
 **/node_modules/
 **/dist/
 server/uploads/
+server/credentials/
+server/exports/
+.firebase-cli-config/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log

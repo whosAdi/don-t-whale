@@ -5,14 +5,14 @@ import Button from '../components/ui/Button'
 import Card from '../components/ui/Card'
 import EmptyState from '../components/ui/EmptyState'
 import Loader from '../components/ui/Loader'
+import { useAuth } from '../context/useAuth'
 
 const avatarUrl = (avatar) => {
-  if (!avatar) return null
-  const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000/api'
-  return new URL(avatar, apiUrl).toString()
+  return avatar || null
 }
 
 export default function PublicProfile() {
+  const { user } = useAuth()
   const { username } = useParams()
   const [profile, setProfile] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -51,7 +51,7 @@ export default function PublicProfile() {
   const isLoading = loading || loadedUsername !== username
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-14">
+    <div className="mx-auto w-full max-w-[1440px] px-6 pb-16 pt-12 sm:px-10 lg:px-20 lg:pt-14">
       {isLoading ? (
         <Card className="p-6">
           <Loader label="Loading player profile…" />
@@ -63,10 +63,11 @@ export default function PublicProfile() {
           className="py-12"
         />
       ) : (
-        <Card className="overflow-hidden">
-          <div className="h-28 bg-linear-to-r from-teal-500/20 via-slate-800 to-slate-900" />
-          <div className="px-5 pb-7 sm:px-8">
-            <div className="-mt-12 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <>
+        <h1 className="mb-6 text-[32px] font-bold text-white md:hidden">Your profile</h1>
+        <Card className="max-w-3xl p-6">
+          <div>
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
               {profile.avatar && !avatarFailed ? (
                 <img
                   src={avatarUrl(profile.avatar)}
@@ -82,9 +83,7 @@ export default function PublicProfile() {
                   {profile.username.slice(0, 1).toUpperCase()}
                 </div>
               )}
-              <Button as={Link} to="/" variant="secondary" className="sm:mb-1">
-                Explore Don&apos;t Whale
-              </Button>
+              {user?.username === profile.username && <Button as={Link} to="/profile/edit" className="sm:mb-1">Edit profile</Button>}
             </div>
             <p className="mt-5 text-sm font-medium text-teal-300">Community member</p>
             <h1 className="mt-1 text-3xl font-bold text-white">{profile.username}</h1>
@@ -103,6 +102,7 @@ export default function PublicProfile() {
             </div>
           </div>
         </Card>
+        </>
       )}
     </div>
   )

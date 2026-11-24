@@ -1,0 +1,198 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function userPath() {
+      return /databases/$(database)/documents/users/$(request.auth.uid);
+    }
+    function signedIn() {
+      return request.auth != null;
+    }
+    function member() {
+      return signedIn() && exists(userPath()) && get(userPath()).data.status == 'active';
+    }
+    function account() {
+      return get(userPath()).data;
+    }
+    function own(userId) {
+      return member() && account().id == userId;
+    }
+    function staff() {
+      return member() && account().role in ['admin', 'moderator'];
+    }
+    function admin() {
+      return member() && account().role == 'admin';
+    }
+    function changed() {
+      return request.resource.data.diff(resource.data).affectedKeys();
+    }
+    function postOwner(postId) {
+      return exists(/databases/$(database)/documents/posts/$(postId)) &&
+        own(get(/databases/$(database)/documents/posts/$(postId)).data.user_id);
+    }
+
+    match /users/{uid} {
+      allow get: if signedIn() && (request.auth.uid == uid || staff());
+      allow list: if staff();
+      allow create: if signedIn() && request.auth.uid == uid &&
+        request.resource.data.id == uid &&
+        request.resource.data.email == request.auth.token.email &&
+        request.resource.data.role == 'user' &&
+        request.resource.data.status == 'active' &&
+        !('password_hash' in request.resource.data);
+      allow update: if member() && (
+        (request.auth.uid == uid &&
+          changed().hasOnly(['username', 'bio', 'preferred_platform', 'avatar']) &&
+          request.resource.data.role == resource.data.role &&
+          request.resource.data.status == resource.data.status &&
+          request.resource.data.email == resource.data.email) ||
+        (request.auth.uid != uid && staff() &&
+          changed().hasOnly(['role', 'status']) &&
+          request.resource.data.status in ['active', 'suspended', 'banned'] &&
+          request.resource.data.role in ['user', 'moderator', 'admin'] &&
+          (admin() ||
+            (request.resource.data.role == resource.data.role &&
+             request.resource.data.status in ['active', 'suspended'])))
+      );
+      allow delete: if false;
+    }
+
+    match /public_profiles/{uid} {
+      allow read: if true;
+      allow create: if signedIn() && request.auth.uid == uid &&
+        request.resource.data.id == uid && request.resource.data.status == 'active' &&
+        request.resource.data.keys().hasOnly(['id', 'username', 'avatar', 'bio', 'preferred_platform', 'status']);
+      allow update: if member() && (
+        (request.auth.uid == uid && changed().hasOnly(['username', 'avatar', 'bio', 'preferred_platform']) &&
+          request.resource.data.status == resource.data.status) ||
+        (request.auth.uid != uid && staff() && changed().hasOnly(['status']) &&
+          request.resource.data.status in ['active', 'suspended', 'banned'])
+      );
+      allow delete: if false;
+    }
+
+    match /budgets/{id} {
+      allow read: if own(resource.data.user_id);
+      allow create: if own(request.resource.data.user_id) &&
+        request.resource.data.amount is number && request.resource.data.amount > 0;
+      allow update: if own(resource.data.user_id) &&
+        request.resource.data.user_id == resource.data.user_id &&
+        changed().hasOnly(['amount']) && request.resource.data.amount > 0;
+      allow delete: if false;
+    }
+
+    match /expenses/{id} {
+      allow read: if own(resource.data.user_id) || staff();
+      allow create: if own(request.resource.data.user_id) &&
+        request.resource.data.amount is number && request.resource.data.amount > 0;
+      allow update: if own(resource.data.user_id) &&
+        request.resource.data.user_id == resource.data.user_id &&
+        changed().hasOnly(['title', 'game_id', 'custom_game_title', 'type', 'amount',
+          'expense_date', 'platform_id', 'notes', 'regret_rating', 'still_playing']) &&
+        request.resource.data.amount > 0;
+      allow delete: if own(resource.data.user_id);
+    }
+
+    match /wishlists/{id} {
+      allow read: if own(resource.data.user_id) || staff();
+      allow create: if own(request.resource.data.user_id) && request.resource.data.status == 'wishlist';
+      allow update: if own(resource.data.user_id) && request.resource.data.user_id == resource.data.user_id && (
+        (resource.data.status == 'wishlist' && request.resource.data.status == 'wishlist' &&
+          changed().hasOnly(['title', 'game_id', 'custom_game_title', 'item_id',
+            'custom_item_name', 'target_price', 'priority'])) ||
+        (resource.data.status == 'wishlist' && request.resource.data.status == 'purchased' &&
+          changed().hasOnly(['status']))
+      );
+      allow delete: if own(resource.data.user_id) && resource.data.status == 'wishlist';
+    }
+
+    match /purchases/{id} {
+      allow read: if own(resource.data.user_id) || staff();
+      allow create: if own(request.resource.data.user_id) &&
+        exists(/databases/$(database)/documents/wishlists/$(request.resource.data.wishlist_id)) &&
+        own(get(/databases/$(database)/documents/wishlists/$(request.resource.data.wishlist_id)).data.user_id);
+      allow update: if own(resource.data.user_id) && changed().hasOnly(['regret_rating']);
+      allow delete: if false;
+    }
+
+    match /posts/{id} {
+      allow get, list: if member() && (resource.data.is_hidden == 0 || staff());
+      allow create: if own(request.resource.data.user_id) &&
+        request.resource.data.is_hidden == 0 && request.resource.data.is_pinned == 0 &&
+        request.resource.data.is_locked == 0;
+      allow update: if member() && request.resource.data.user_id == resource.data.user_id && (
+        (own(resource.data.user_id) && resource.data.is_hidden == 0 &&
+          changed().hasOnly(['type', 'title', 'body', 'category_id', 'game_id',
+            'custom_game_title', 'item_id', 'custom_item_name', 'price', 'updated_at'])) ||
+        (staff() && changed().hasOnly(['is_hidden', 'is_pinned', 'is_locked']))
+      );
+      allow delete: if own(resource.data.user_id);
+    }
+
+    match /comments/{id} {
+      allow get, list: if member() &&
+        (resource.data.is_hidden == 0 || staff() || postOwner(resource.data.post_id));
+      allow create: if own(request.resource.data.user_id) &&
+        request.resource.data.is_hidden == 0 &&
+        exists(/databases/$(database)/documents/posts/$(request.resource.data.post_id)) &&
+        get(/databases/$(database)/documents/posts/$(request.resource.data.post_id)).data.is_hidden == 0 &&
+        get(/databases/$(database)/documents/posts/$(request.resource.data.post_id)).data.is_locked == 0;
+      allow update: if member() && request.resource.data.user_id == resource.data.user_id && (
+        (own(resource.data.user_id) && resource.data.is_hidden == 0 &&
+          changed().hasOnly(['body'])) ||
+        (postOwner(resource.data.post_id) && changed().hasOnly(['parent_id'])) ||
+        (staff() && changed().hasOnly(['is_hidden']))
+      );
+      allow delete: if own(resource.data.user_id) || postOwner(resource.data.post_id);
+    }
+
+    match /likes/{id} {
+      allow read: if member();
+      allow create: if own(request.resource.data.user_id) &&
+        request.resource.data.target_type in ['post', 'comment'] &&
+        id == request.resource.data.target_type + ':' + string(request.resource.data.target_id) + ':' + string(request.resource.data.user_id);
+      allow update: if false;
+      allow delete: if own(resource.data.user_id) ||
+        (resource.data.target_type == 'post' && postOwner(resource.data.target_id)) ||
+        (resource.data.target_type == 'comment' &&
+          exists(/databases/$(database)/documents/comments/$(resource.data.target_id)) &&
+          postOwner(get(/databases/$(database)/documents/comments/$(resource.data.target_id)).data.post_id));
+    }
+
+    match /votes/{id} {
+      allow read: if member();
+      allow create: if own(request.resource.data.user_id) &&
+        exists(/databases/$(database)/documents/posts/$(request.resource.data.post_id)) &&
+        id == string(request.resource.data.post_id) + ':' + string(request.resource.data.user_id);
+      allow update: if own(resource.data.user_id) && changed().hasOnly(['verdict', 'reason']);
+      allow delete: if own(resource.data.user_id) || staff() || postOwner(resource.data.post_id);
+    }
+
+    match /reports/{id} {
+      allow read: if own(resource.data.reporter_id) || staff();
+      allow create: if own(request.resource.data.reporter_id) &&
+        request.resource.data.status == 'pending' && request.resource.data.reviewed_by == null;
+      allow update: if staff() && changed().hasOnly(['status', 'reviewed_by']) &&
+        resource.data.status == 'pending' && request.resource.data.status in ['resolved', 'dismissed'];
+      allow delete: if false;
+    }
+
+    match /notifications/{id} {
+      allow read: if own(resource.data.user_id);
+      allow create: if staff();
+      allow update: if own(resource.data.user_id) && changed().hasOnly(['is_read']) &&
+        request.resource.data.is_read == 1;
+      allow delete: if false;
+    }
+
+    match /audit_logs/{id} {
+      allow read, create: if staff();
+      allow update, delete: if false;
+    }
+
+    match /{table}/{id} {
+      allow read: if member() && table in ['games', 'items', 'categories', 'platforms'];
+      allow create, update, delete: if admin() && table in ['games', 'items', 'categories', 'platforms'];
+    }
+  }
+}

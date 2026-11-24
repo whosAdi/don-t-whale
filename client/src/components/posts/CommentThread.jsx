@@ -32,13 +32,14 @@ function CommentNode({
   onEdit,
   onDelete,
   onLike,
+  onReport,
   editingId,
   setEditingId,
   editBody,
   setEditBody,
   busyId,
 }) {
-  const isOwner = Number(comment.user_id) === Number(userId)
+  const isOwner = String(comment.user_id) === String(userId)
   const isEditing = Number(editingId) === Number(comment.id)
   const isReplying = Number(replyTargetId) === Number(comment.id)
 
@@ -136,6 +137,7 @@ function CommentNode({
               {isReplying ? 'Cancel reply' : 'Reply'}
             </Button>
           )}
+          {!isOwner && <Button variant="ghost" className="min-h-8 px-2 py-1 text-xs" onClick={() => onReport(comment)} disabled={busyId === comment.id}>Report</Button>}
         </div>
 
         {isReplying && (
@@ -184,6 +186,7 @@ function CommentNode({
               onEdit={onEdit}
               onDelete={onDelete}
               onLike={onLike}
+              onReport={onReport}
               editingId={editingId}
               setEditingId={setEditingId}
               editBody={editBody}
@@ -333,6 +336,18 @@ export default function CommentThread({ post, userId, onCountChange }) {
     }
   }
 
+  const reportComment = async (comment) => {
+    const reason = window.prompt('Why are you reporting this comment?')
+    if (!reason?.trim()) return
+    setBusyId(comment.id)
+    try {
+      await api.post('/reports', { target_type: 'comment', target_id: comment.id, reason: reason.trim() })
+      showToast('Report submitted for review.')
+    } catch (requestError) {
+      showToast(requestError.response?.data?.message || 'Unable to submit report.', 'error')
+    } finally { setBusyId(null) }
+  }
+
   return (
     <section className="mt-5 border-t border-white/[0.08] pt-4" aria-label={`Comments on ${post.title}`}>
       {!locked ? (
@@ -397,6 +412,7 @@ export default function CommentThread({ post, userId, onCountChange }) {
               onEdit={updateComment}
               onDelete={setCommentToDelete}
               onLike={toggleLike}
+              onReport={reportComment}
               editingId={editingId}
               setEditingId={setEditingId}
               editBody={editBody}

@@ -1,139 +1,61 @@
-import { useEffect, useState } from 'react'
-import { Link, NavLink, useNavigate } from 'react-router-dom'
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/useAuth'
-import Button from '../ui/Button'
 
-const linkClass = ({ isActive }) =>
-  `rounded-lg px-3 py-2 text-sm font-medium transition-colors duration-200 ${
-    isActive
-      ? 'bg-white/10 text-teal-300'
-      : 'text-slate-300 hover:bg-white/5 hover:text-white'
-  }`
+const navLink = ({ isActive }) => `inline-flex min-h-11 items-center whitespace-nowrap text-sm transition-colors hover:text-teal-300 ${isActive ? 'font-semibold text-teal-300' : 'text-slate-200'}`
+const mobileLink = ({ isActive }) => `inline-flex min-h-11 items-center justify-center whitespace-nowrap px-1 text-xs ${isActive ? 'font-semibold text-teal-300' : 'text-slate-400'}`
+const mobileSectionFor = (path) => {
+  if (path.startsWith('/expenses')) return 'TRACKING'
+  if (path.startsWith('/posts') || path.startsWith('/evaluations')) return 'COMMUNITY'
+  if (path.startsWith('/wishlist')) return 'WISHLIST'
+  if (path.startsWith('/budget')) return 'BUDGET'
+  if (path.startsWith('/reports')) return 'REPORTS'
+  if (path.startsWith('/notifications')) return 'UPDATES'
+  if (path.startsWith('/history')) return 'PURCHASES'
+  if (path.startsWith('/users/') || path.startsWith('/profile')) return 'PROFILE'
+  if (path.startsWith('/home')) return new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' }).format(new Date()).toUpperCase()
+  return 'PLAY SMARTER'
+}
 
 export default function Navbar() {
   const { user, loading, logout } = useAuth()
-  const [menuOpen, setMenuOpen] = useState(false)
   const navigate = useNavigate()
+  const location = useLocation()
   const isModerator = ['admin', 'moderator'].includes(user?.role)
+  const mobileSection = mobileSectionFor(location.pathname)
+  const handleLogout = () => { logout(); navigate('/') }
 
-  const closeMenu = () => setMenuOpen(false)
-
-  useEffect(() => {
-    if (!menuOpen) return undefined
-    const handleKeyDown = (event) => {
-      if (event.key === 'Escape') setMenuOpen(false)
-    }
-    window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [menuOpen])
-
-  const handleLogout = () => {
-    logout()
-    closeMenu()
-    navigate('/')
-  }
-
-  return (
-    <header className="glass-strong sticky top-0 z-40 border-b border-white/10">
-      <nav
-        aria-label="Main navigation"
-        className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8"
-      >
-        <Link
-          to="/"
-          onClick={closeMenu}
-          className="text-lg font-bold tracking-tight text-white"
-        >
-          Don&apos;t Whale
-        </Link>
-
-        <button
-          type="button"
-          className="inline-flex size-10 items-center justify-center rounded-lg border border-white/15 text-slate-200 transition-colors hover:bg-white/5 sm:hidden"
-          aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-          aria-expanded={menuOpen}
-          aria-controls="primary-navigation"
-          onClick={() => setMenuOpen((open) => !open)}
-        >
-          <span aria-hidden="true" className="text-xl leading-none">
-            {menuOpen ? '×' : '☰'}
-          </span>
-        </button>
-
-        <div
-          id="primary-navigation"
-          className={`${menuOpen ? 'flex' : 'hidden'} w-full flex-col gap-2 pb-2 sm:flex sm:w-auto sm:flex-row sm:items-center sm:pb-0`}
-        >
-          {!loading && !user && (
-            <NavLink to="/" end className={linkClass} onClick={closeMenu}>
-              Discover
-            </NavLink>
-          )}
-          {user && (
-            <NavLink to="/home" className={linkClass} onClick={closeMenu}>
-              My space
-            </NavLink>
-          )}
-          {user && (
-            <NavLink to="/posts" className={linkClass} onClick={closeMenu}>
-              Community
-            </NavLink>
-          )}
-          {user && (
-            <NavLink to="/budget" className={linkClass} onClick={closeMenu}>
-              Budget
-            </NavLink>
-          )}
-          {user && (
-            <NavLink to="/expenses" className={linkClass} onClick={closeMenu}>
-              Expenses
-            </NavLink>
-          )}
-          {user && (
-            <NavLink to="/wishlist" className={linkClass} onClick={closeMenu}>
-              Wishlist
-            </NavLink>
-          )}
-          {user && (
-            <NavLink
-              to={`/users/${encodeURIComponent(user.username)}`}
-              className={linkClass}
-              onClick={closeMenu}
-            >
-              Profile
-            </NavLink>
-          )}
-          {isModerator && (
-            <NavLink to="/admin" className={linkClass} onClick={closeMenu}>
-              Admin
-            </NavLink>
-          )}
-          {!loading && !user && (
-            <>
-              <NavLink to="/login" className={linkClass} onClick={closeMenu}>
-                Log in
-              </NavLink>
-              <Button as={Link} to="/register" onClick={closeMenu} className="sm:ml-1">
-                Join the community
-              </Button>
-            </>
-          )}
-          {user && (
-            <div className="flex flex-col gap-2 border-t border-white/10 pt-3 sm:ml-2 sm:flex-row sm:items-center sm:border-0 sm:pt-0">
-              <NavLink
-                to="/profile/edit"
-                className="px-3 py-2 text-sm text-slate-400 transition-colors hover:text-teal-300"
-                onClick={closeMenu}
-              >
-                {user.username} · Settings
-              </NavLink>
-              <Button variant="secondary" onClick={handleLogout}>
-                Log out
-              </Button>
-            </div>
-          )}
+  return <>
+    <header className="w-full">
+      <nav aria-label="Main navigation" className="mx-auto flex max-w-[1440px] items-center gap-8 px-6 pt-6 sm:px-10 lg:gap-10 lg:px-20 lg:pt-8">
+        <Link to="/" className="shrink-0 font-display text-sm font-bold text-slate-50 xl:text-xl xl:text-teal-300"><span aria-hidden="true" className="mr-3 text-[26px] font-normal leading-none text-teal-300 xl:hidden">◡</span>DON&apos;T WHALE</Link>
+        <div className="hidden min-w-0 flex-1 items-center gap-8 xl:flex">
+          <NavLink to={user ? '/home' : '/'} end className={navLink}>Home</NavLink>
+          {user && <NavLink to="/expenses" className={navLink}>Expenses</NavLink>}
+          {user && <NavLink to="/posts" className={navLink}>Community</NavLink>}
+          {user && <NavLink to="/wishlist" className={navLink}>Wishlist</NavLink>}
+          {user && <NavLink to="/reports" className={navLink}>Reports</NavLink>}
+          {user && <NavLink to="/budget" className={navLink}>Budget</NavLink>}
+          {isModerator && <NavLink to="/admin" className={navLink}>Admin</NavLink>}
         </div>
+        <div className="ml-auto hidden items-center gap-4 xl:flex">
+          {!loading && (user ? <>
+            <NavLink to="/notifications" className={navLink}>Notifications</NavLink>
+            <Link to={`/users/${encodeURIComponent(user.username)}`} className="text-sm text-slate-400 hover:text-teal-300">{user.username}</Link>
+            <button type="button" onClick={handleLogout} className="min-h-11 text-sm text-slate-400 hover:text-teal-300">Log out</button>
+          </> : <>
+            <Link to="/login" className="text-sm text-slate-300 hover:text-teal-300">Log in</Link>
+            <Link to="/register" className="rounded-xl bg-teal-500 px-5 py-3 text-sm font-semibold text-slate-950 hover:bg-teal-400">Get started</Link>
+          </>)}
+        </div>
+        <span className="ml-auto text-[11px] font-bold tracking-wide text-slate-500 xl:hidden">{mobileSection}</span>
       </nav>
     </header>
-  )
+    <nav aria-label="Mobile navigation" className="fixed inset-x-0 bottom-0 z-40 flex items-center justify-around border-t border-[#1e293b] bg-[#020617] px-3 pb-[env(safe-area-inset-bottom)] xl:hidden">
+      <NavLink to={user ? '/home' : '/'} end className={mobileLink}>Home</NavLink>
+      <NavLink to="/expenses" className={mobileLink}>Expenses</NavLink>
+      <NavLink to="/posts" className={mobileLink}>Community</NavLink>
+      <NavLink to="/wishlist" className={mobileLink}>Wishlist</NavLink>
+      <NavLink to={user ? `/users/${encodeURIComponent(user.username)}` : '/login'} className={mobileLink}>Profile</NavLink>
+    </nav>
+  </>
 }

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import api from '../api/axios'
 import Button from '../components/ui/Button'
 import Card from '../components/ui/Card'
@@ -223,29 +224,30 @@ export default function Wishlist() {
   const purchasedItems = items.filter((item) => item.status === 'purchased')
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
-      <header className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div className="mx-auto w-full max-w-[1440px] px-6 pb-16 pt-12 sm:px-10 lg:px-20 lg:pt-14">
+      <header className="mb-8">
         <div>
-          <p className="text-sm font-semibold uppercase tracking-[0.16em] text-teal-300">
-            Pause before you purchase
-          </p>
-          <h1 className="mt-2 text-3xl font-bold tracking-tight text-white">Wishlist</h1>
+          <h1 className="text-[32px] font-bold text-white sm:text-[40px]">Worth the wait.</h1>
           <p className="mt-2 text-slate-400">
-            Keep an eye on what you want and what you plan to spend.
+            Save the things you want and choose the right time to buy.
           </p>
         </div>
-        <Button onClick={openCreateModal}>Add to wishlist</Button>
       </header>
 
-      <Card className="mb-6 p-5">
-        <p className="text-sm text-slate-400">Active wishlist target total</p>
-        <p className="mt-1 text-2xl font-bold text-teal-300">
-          {formatAmount(Number(totals.target_total))}
-        </p>
-        <p className="mt-1 text-sm text-slate-400">
-          {totals.count} {totals.count === 1 ? 'item' : 'items'} with wishlist status
-        </p>
-      </Card>
+      <div className="mb-8 grid items-center gap-8 lg:grid-cols-[0.65fr_1.35fr]">
+        <Card className="p-6">
+          <p className="text-sm text-slate-400">{totals.count} saved items</p>
+          <p className="mt-4 text-3xl font-bold text-white">₱ {formatAmount(Number(totals.target_total))}</p>
+          <p className="mt-4 text-sm text-slate-400">Potential spend</p>
+        </Card>
+        <Card className="hidden p-6 lg:block">
+          <h2 className="text-xl font-bold text-white">Your next good decision</h2>
+          <p className="mt-4 text-sm text-slate-400">Target prices help you spot a purchase that feels right.</p>
+          <Button onClick={openCreateModal} className="mt-4 min-h-[72px]">Add item</Button>
+        </Card>
+      </div>
+      <Button onClick={openCreateModal} className="mb-6 min-h-[100px] lg:hidden">Add to wishlist</Button>
+      <Link to="/history" className="mb-6 inline-flex min-h-11 items-center text-sm font-semibold text-teal-300 hover:underline">View purchase history →</Link>
 
       {error ? (
         <EmptyState title="Wishlist unavailable" description={error} />
@@ -269,14 +271,14 @@ export default function Wishlist() {
                 Nothing on your active wishlist right now.
               </Card>
             ) : (
-              <div className="space-y-3">
+              <div className="grid gap-6 md:grid-cols-2">
                 {activeItems.map((item) => (
                   <Card key={item.id} className="p-4 sm:p-5">
                     <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
                           <h3 className="break-words text-lg font-semibold text-white">{item.title}</h3>
-                          <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-xs text-slate-300">
+                          <span className={`text-xs font-bold uppercase ${item.priority === 'high' ? 'text-amber-400' : 'text-slate-400'}`}>
                             {item.priority || 'medium'} priority
                           </span>
                         </div>

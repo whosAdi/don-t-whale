@@ -13,6 +13,15 @@ import Expenses from './pages/Expenses'
 import Wishlist from './pages/Wishlist'
 import Posts from './pages/Posts'
 import Dashboard from './pages/admin/Dashboard'
+import AdminLayout from './components/layout/AdminLayout'
+import { UsersPage, ModerationPage, ReportsPage, EvaluationsPage, CatalogPage, SignalsPage, AnalyticsPage, AuditPage } from './pages/admin/Pages'
+import SpendingInsights from './pages/SpendingInsights'
+import PurchaseHistory from './pages/PurchaseHistory'
+import Notifications from './pages/Notifications'
+import PostDetail from './pages/PostDetail'
+import NewPost from './pages/NewPost'
+import EditPost from './pages/EditPost'
+import Forbidden from './pages/Forbidden'
 import NotFound from './pages/NotFound'
 
 export default function App() {
@@ -23,6 +32,7 @@ export default function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
         <Route path="/users/:username" element={<PublicProfile />} />
+        <Route path="/403" element={<Forbidden />} />
         <Route
           path="/home"
           element={
@@ -71,14 +81,24 @@ export default function App() {
             </ProtectedRoute>
           }
         />
-        <Route
-          path="/admin"
-          element={
-            <AdminRoute>
-              <Dashboard />
-            </AdminRoute>
-          }
-        />
+        <Route path="/posts/new" element={<ProtectedRoute><NewPost /></ProtectedRoute>} />
+        <Route path="/evaluations/new" element={<ProtectedRoute><NewPost evaluation /></ProtectedRoute>} />
+        <Route path="/posts/:id" element={<ProtectedRoute><PostDetail /></ProtectedRoute>} />
+        <Route path="/posts/:id/edit" element={<ProtectedRoute><EditPost /></ProtectedRoute>} />
+        <Route path="/history" element={<ProtectedRoute><PurchaseHistory /></ProtectedRoute>} />
+        <Route path="/reports" element={<ProtectedRoute><SpendingInsights /></ProtectedRoute>} />
+        <Route path="/notifications" element={<ProtectedRoute><Notifications /></ProtectedRoute>} />
+        <Route path="/admin" element={<AdminRoute><AdminLayout /></AdminRoute>}>
+          <Route index element={<Dashboard />} />
+          <Route path="users" element={<UsersPage />} />
+          <Route path="moderation" element={<ModerationPage />} />
+          <Route path="reports" element={<ReportsPage />} />
+          <Route path="evaluations" element={<EvaluationsPage />} />
+          <Route path="catalog" element={<CatalogPage />} />
+          <Route path="signals" element={<SignalsPage />} />
+          <Route path="analytics" element={<AnalyticsPage />} />
+          <Route path="audit" element={<AuditPage />} />
+        </Route>
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>
