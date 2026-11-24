@@ -9,13 +9,11 @@ import { useAuth } from '../context/useAuth'
 import { useToast } from '../context/useToast'
 
 const avatarUrl = (avatar) => {
-  if (!avatar) return null
-  const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000/api'
-  return new URL(avatar, apiUrl).toString()
+  return avatar || null
 }
 
 const glassField =
-  'w-full rounded-xl border border-white/10 bg-white/5 px-3.5 py-2 text-sm text-slate-100 backdrop-blur-md transition-colors duration-200 placeholder:text-slate-500 hover:border-white/15 focus:border-teal-400/60 focus:bg-white/[0.08] focus:outline-none focus:ring-2 focus:ring-teal-400/20'
+  'w-full rounded-xl border border-[#1e293b] bg-[#0f172a] px-4 py-3 text-sm text-slate-100 placeholder:text-slate-500 focus:border-teal-400 focus:outline-none focus:ring-2 focus:ring-teal-400/20'
 
 export default function EditProfile() {
   const { user, updateUser } = useAuth()
@@ -137,23 +135,20 @@ export default function EditProfile() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-14">
+    <div className="mx-auto w-full max-w-[1440px] px-6 pb-16 pt-12 sm:px-10 lg:px-20 lg:pt-14">
       <div className="mb-8">
-        <p className="text-sm font-semibold uppercase tracking-[0.16em] text-teal-300">
-          Your account
-        </p>
-        <h1 className="mt-2 text-3xl font-bold tracking-tight text-white">Profile settings</h1>
-        <p className="mt-2 text-slate-400">
-          Keep your community profile up to date and manage your sign-in details.
+        <h1 className="text-[32px] font-bold text-white sm:text-[40px]"><span className="md:hidden">Your profile</span><span className="hidden md:inline">{profile.username}.</span></h1>
+        <p className="mt-2 hidden text-slate-400 md:block">
+          {profile.preferred_platform ? `${profile.preferred_platform} • ` : ''}{profile.bio || 'Make room for the games you actually play.'}
         </p>
       </div>
 
-      <div className="space-y-6">
-        <Card className="p-5 sm:p-6">
+      <div className="grid items-start gap-8 lg:grid-cols-2">
+        <Card className="p-6 lg:col-start-2 lg:row-start-1">
           <h2 className="text-lg font-semibold text-white">Profile details</h2>
           <form onSubmit={handleProfileSubmit} className="mt-5 space-y-4">
             <Input
-              label="Username"
+              label="Display name"
               name="username"
               value={profile.username || ''}
               onChange={handleProfileChange}
@@ -189,12 +184,12 @@ export default function EditProfile() {
               placeholder="e.g. PC, PlayStation, Xbox"
             />
             <Button type="submit" disabled={profileBusy}>
-              {profileBusy ? 'Saving…' : 'Save profile'}
+              {profileBusy ? 'Saving…' : 'Save changes'}
             </Button>
           </form>
         </Card>
 
-        <Card className="p-5 sm:p-6">
+        <Card className="p-6 lg:col-start-1 lg:row-start-1 lg:mt-24">
           <h2 className="text-lg font-semibold text-white">Profile picture</h2>
           <div className="mt-4 flex flex-col gap-5 sm:flex-row sm:items-center">
             {profile.avatar ? (
@@ -232,7 +227,7 @@ export default function EditProfile() {
           </div>
         </Card>
 
-        <Card className="p-5 sm:p-6">
+        <Card className="p-6 lg:col-start-2">
           <h2 className="text-lg font-semibold text-white">Change password</h2>
           <form onSubmit={handlePasswordSubmit} className="mt-5 space-y-4">
             <Input

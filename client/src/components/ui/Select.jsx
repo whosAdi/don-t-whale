@@ -26,7 +26,7 @@ export default function Select({
         id={selectId}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy}
-        className={`min-h-11 w-full rounded-xl border bg-white/5 px-3.5 py-2 text-sm text-slate-100 backdrop-blur-md transition-colors duration-200 focus:border-teal-400/60 focus:bg-white/[0.08] focus:outline-none focus:ring-2 focus:ring-teal-400/20 ${error ? 'border-rose-400/50' : 'border-white/10'} ${className}`}
+        className={`min-h-12 w-full rounded-xl border bg-[#0f172a] px-4 py-2 text-sm text-slate-100 transition-colors duration-150 focus:border-teal-400 focus:outline-none focus:ring-2 focus:ring-teal-400/20 ${error ? 'border-rose-400/50' : 'border-[#1e293b]'} ${className}`}
         {...props}
       >
         {children}

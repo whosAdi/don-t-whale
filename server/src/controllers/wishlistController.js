@@ -15,8 +15,9 @@ const wishlistSelect = `
            COALESCE(w.custom_game_title, g.title) AS game_title,
            w.item_id, COALESCE(w.custom_item_name, i.name) AS item_name,
            w.target_price, w.priority,
-           w.status, w.created_at, e.amount AS purchase_amount,
-           e.expense_date AS purchase_date
+           w.status, w.created_at, e.id AS expense_id,
+           e.amount AS purchase_amount, e.expense_date AS purchase_date,
+           e.regret_rating, e.still_playing, p.mood
     FROM wishlists w
     LEFT JOIN games g ON g.id = w.game_id
     LEFT JOIN items i ON i.id = w.item_id
@@ -279,4 +280,29 @@ exports.markPurchased = async (req, res, next) => {
     } finally {
         if (connection) connection.release();
     }
+};
+
+exports.updateCheckIn = async (req, res, next) => {
+    let connection;
+    try {
+        connection = await db.getConnection();
+        await connection.beginTransaction();
+        const [[purchase]] = await connection.query(
+            `SELECT p.id, p.expense_id FROM purchases p
+             JOIN wishlists w ON w.id = p.wishlist_id
+             WHERE w.id = ? AND w.user_id = ? FOR UPDATE`, [req.params.id, req.user.id]
+        );
+        if (!purchase) {
+            await connection.rollback();
+            return response(res, 404, 'Purchase not found', null);
+        }
+        await connection.query('UPDATE purchases SET regret_rating = ? WHERE id = ?', [req.body.regret_rating, purchase.id]);
+        await connection.query('UPDATE expenses SET regret_rating = ?, still_playing = ? WHERE id = ? AND user_id = ?',
+            [req.body.regret_rating, req.body.still_playing ? 1 : 0, purchase.expense_id, req.user.id]);
+        await connection.commit();
+        return response(res, 200, 'Check-in updated', { regret_rating: req.body.regret_rating, still_playing: req.body.still_playing });
+    } catch (err) {
+        if (connection) await connection.rollback();
+        return next(err);
+    } finally { if (connection) connection.release(); }
 };

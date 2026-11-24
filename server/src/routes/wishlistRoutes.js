@@ -124,5 +124,10 @@ router.post(
     validate,
     wishlistController.markPurchased
 );
+router.patch('/:id/check-in', [
+    idRule(),
+    body('regret_rating').exists().withMessage('Regret rating is required').bail().custom((value) => value === null || Number.isInteger(value) && value >= 1 && value <= 5).withMessage('Regret rating must be 1–5 or null'),
+    body('still_playing').isBoolean({ strict: true }).withMessage('Still playing must be true or false'),
+], validate, wishlistController.updateCheckIn);
 
 module.exports = router;

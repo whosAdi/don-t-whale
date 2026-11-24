@@ -235,21 +235,17 @@ export default function Expenses() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
-      <header className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div className="mx-auto w-full max-w-[1440px] px-6 pb-16 pt-12 sm:px-10 lg:px-20 lg:pt-14">
+      <header className="mb-8">
         <div>
-          <p className="text-sm font-semibold uppercase tracking-[0.16em] text-teal-300">
-            Know where it goes
-          </p>
-          <h1 className="mt-2 text-3xl font-bold tracking-tight text-white">Gaming expenses</h1>
-          <p className="mt-2 text-slate-400">
-            Track purchases and reflect on what’s worth it to you.
+          <h1 className="text-[32px] font-bold text-white sm:text-[40px]"><span className="md:hidden">Expenses</span><span className="hidden md:inline">Every purchase, one clear picture.</span></h1>
+          <p className="mt-2 hidden text-slate-400 md:block">
+            Filter your spending and check how purchases felt over time.
           </p>
         </div>
-        <Button onClick={openCreateModal}>Add expense</Button>
       </header>
 
-      <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mb-8 grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-[360px_360px_auto]">
         <Input
           label="Month"
           type="month"
@@ -263,7 +259,8 @@ export default function Expenses() {
             <option key={value} value={value}>{label}</option>
           ))}
         </Select>
-        <div>
+        <Button onClick={openCreateModal} className="hidden min-h-[72px] w-fit md:inline-flex">Add expense</Button>
+        <div className="hidden lg:col-start-1 md:block">
           <Input
           label="Game"
           name="game_name"
@@ -290,24 +287,16 @@ export default function Expenses() {
         </Select>
       </div>
 
+      <div className="mb-6 space-y-5 md:hidden">
+        <Card className="p-[18px]"><p className="text-sm text-slate-400">Spent this month</p><p className="mt-4 text-[28px] font-bold text-white">₱ {formatAmount(totals.amount)}</p></Card>
+        <Button onClick={openCreateModal} className="min-h-[100px]">Add expense</Button>
+      </div>
+
       {optionsError && (
         <p role="alert" className="mb-4 rounded-xl border border-rose-400/30 bg-rose-500/10 p-3.5 text-sm text-rose-200 backdrop-blur-md">
           {optionsError}
         </p>
       )}
-
-      <div className="mb-5 grid gap-3 sm:grid-cols-2">
-        <Card className="p-4">
-          <p className="text-sm text-slate-400">Filtered total</p>
-          <p className="mt-1 text-2xl font-bold text-teal-300">
-            {formatAmount(totals.amount)}
-          </p>
-        </Card>
-        <Card className="p-4">
-          <p className="text-sm text-slate-400">Expenses</p>
-          <p className="mt-1 text-2xl font-bold text-white">{totals.count}</p>
-        </Card>
-      </div>
 
       {listError ? (
         <EmptyState title="Expenses unavailable" description={listError} />
@@ -321,9 +310,13 @@ export default function Expenses() {
           onAction={openCreateModal}
         />
       ) : (
-        <div className="space-y-3">
+        <Card className="p-5 max-md:border-0 max-md:bg-transparent max-md:p-0 sm:p-6">
+          <div className="mb-4 hidden grid-cols-[2fr_1fr_1fr_1fr] gap-4 text-xs font-bold uppercase text-slate-400 md:grid">
+            <span>Purchase</span><span>Type</span><span>Date</span><span>Amount</span>
+          </div>
+          <div className="space-y-3">
           {expenses.map((expense) => (
-            <Card key={expense.id} className="p-4 sm:p-5">
+            <div key={expense.id} className="rounded-xl border border-[#1e293b] p-4 sm:p-5">
               <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
@@ -375,9 +368,11 @@ export default function Expenses() {
                   </div>
                 </div>
               </div>
-            </Card>
+            </div>
           ))}
-        </div>
+          </div>
+          <p className="mt-5 text-sm text-slate-400">{totals.count} purchases • ₱ {formatAmount(totals.amount)} total</p>
+        </Card>
       )}
 
       <Modal

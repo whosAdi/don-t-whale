@@ -34,6 +34,8 @@ app.use('/api/budget', require('./routes/budgetRoutes'));
 app.use('/api/expenses', require('./routes/expenseRoutes'));
 app.use('/api/wishlist', require('./routes/wishlistRoutes'));
 app.use('/api/posts', require('./routes/postRoutes'));
+app.use('/api/notifications', require('./routes/notificationRoutes'));
+app.use('/api/reports', require('./routes/reportRoutes'));
 
 // Admin routes: role check happens here, once, for everything under /api/admin
 app.use('/api/admin', auth, requireRole('admin', 'moderator'), require('./routes/admin'));
@@ -41,5 +43,8 @@ app.use('/api/admin', auth, requireRole('admin', 'moderator'), require('./routes
 app.use(notFound);
 app.use(errorHandler);
 
-const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => console.log(`Server running on http://localhost:${PORT}`));
+if (require.main === module) {
+    const PORT = process.env.PORT || 5000;
+    app.listen(PORT, () => console.log(`Server running on http://localhost:${PORT}`));
+}
+module.exports = app;

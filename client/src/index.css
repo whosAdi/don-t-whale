@@ -1,193 +1,54 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap');
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
-    Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Space Grotesk", "Inter", sans-serif;
+  --color-abyss-950: #020617;
+  --color-abyss-900: #0f172a;
+  --color-abyss-800: #1e293b;
+}
 
-  /* Ocean-inspired near-black navy base */
-  --color-abyss-950: #04070f;
-  --color-abyss-900: #0a1120;
-  --color-abyss-800: #101a30;
-
-  /* Soft glow used for primary actions */
-  --shadow-glow-teal: 0 8px 30px rgb(45 212 191 / 0.25);
-  --shadow-glow-teal-lg: 0 12px 45px rgb(45 212 191 / 0.3);
+:root {
+  color-scheme: dark;
+  --bg-base: #020617;
+  --bg-card: #0f172a;
+  --bg-elevated: #1e293b;
+  --border-default: #1e293b;
+  --text-primary: #f8fafc;
+  --text-secondary: #94a3b8;
+  --teal-primary: #14b8a6;
+  --teal-highlight: #2dd4bf;
 }
 
 @layer base {
-  html {
-    color-scheme: dark;
-  }
-
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
   body {
+    margin: 0;
+    min-width: 320px;
+    background: var(--bg-base);
+    color: var(--text-primary);
     font-family: var(--font-sans);
-    background-color: var(--color-abyss-950);
-    color: #f1f5f9;
     -webkit-font-smoothing: antialiased;
-    text-rendering: optimizeLegibility;
-
-    /* Fixed ambient gradient blobs — the "water" behind the glass.
-       Pure CSS, no extra elements, does not scroll with content. */
-    background-image:
-      radial-gradient(
-        60rem 38rem at 88% -12%,
-        rgb(20 184 166 / 0.16),
-        transparent 62%
-      ),
-      radial-gradient(
-        52rem 36rem at -12% 28%,
-        rgb(34 211 238 / 0.1),
-        transparent 60%
-      ),
-      radial-gradient(
-        48rem 42rem at 62% 112%,
-        rgb(99 102 241 / 0.1),
-        transparent 62%
-      );
-    background-attachment: fixed;
-    background-repeat: no-repeat;
   }
-
-  ::selection {
-    background: rgb(45 212 191 / 0.28);
-    color: #f0fdfa;
-  }
-
-  /* Native <select> dropdown lists: keep them dark + readable */
-  select option {
-    background-color: var(--color-abyss-900);
-    color: #e2e8f0;
-  }
-  select option:checked,
-  select option:hover {
-    background-color: rgb(45 212 191 / 0.2);
-    color: #f0fdfa;
-  }
-
-  /* Slim, theme-matched scrollbars */
-  * {
-    scrollbar-width: thin;
-    scrollbar-color: rgb(51 65 85 / 0.8) transparent;
-  }
-  *::-webkit-scrollbar {
-    width: 10px;
-    height: 10px;
-  }
-  *::-webkit-scrollbar-thumb {
-    background: rgb(51 65 85 / 0.8);
-    border-radius: 999px;
-    border: 2px solid transparent;
-    background-clip: content-box;
-  }
-  *::-webkit-scrollbar-thumb:hover {
-    background: rgb(71 85 105 / 0.9);
-    background-clip: content-box;
-  }
-  *::-webkit-scrollbar-track {
-    background: transparent;
-  }
+  h1, h2, h3, h4 { font-family: var(--font-display); letter-spacing: -0.025em; }
+  ::selection { background: rgb(45 212 191 / 0.28); color: #f8fafc; }
+  select option { background: var(--bg-card); color: var(--text-primary); }
+  :focus-visible { outline: 2px solid var(--teal-highlight); outline-offset: 3px; }
 }
 
-/* ---------- Glass surfaces ---------- */
-
-@utility glass {
-  background-color: rgb(255 255 255 / 0.06);
-  border: 1px solid rgb(255 255 255 / 0.1);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
-}
-
-@utility glass-strong {
-  background-color: rgb(255 255 255 / 0.08);
-  border: 1px solid rgb(255 255 255 / 0.12);
-  -webkit-backdrop-filter: blur(22px);
-  backdrop-filter: blur(22px);
-}
-
-@utility glass-soft {
-  background-color: rgb(255 255 255 / 0.04);
-  border: 1px solid rgb(255 255 255 / 0.08);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
-}
-
-/* Hairline top highlight that suggests glass thickness */
-@utility glass-edge {
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.08),
-    0 12px 40px rgb(2 6 23 / 0.35);
-}
-
-/* Interactive glass: brightens border + slight lift on hover */
+@utility glass { background: var(--bg-card); border: 1px solid var(--border-default); }
+@utility glass-strong { background: var(--bg-base); border-color: var(--border-default); }
+@utility glass-soft { background: var(--bg-elevated); border: 1px solid var(--border-default); }
+@utility glass-edge { box-shadow: none; }
 @utility glass-hover {
-  transition:
-    border-color 200ms ease-out,
-    background-color 200ms ease-out,
-    transform 200ms ease-out,
-    box-shadow 200ms ease-out;
-
-  &:hover {
-    border-color: rgb(255 255 255 / 0.18);
-    background-color: rgb(255 255 255 / 0.09);
-    transform: translateY(-2px);
-  }
+  transition: border-color 160ms ease, background-color 160ms ease;
+  &:hover { border-color: #334155; background-color: #131e34; }
 }
-
-/* Solid fallback for browsers without backdrop-filter */
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .glass {
-    background-color: var(--color-abyss-900);
-  }
-  .glass-strong {
-    background-color: #0d1526;
-  }
-  .glass-soft {
-    background-color: rgb(10 17 32 / 0.9);
-  }
-}
-
-/* ---------- Entrance motion (subtle, 200ms ease-out) ---------- */
-
-@keyframes glass-in {
-  from {
-    opacity: 0;
-    transform: translateY(10px) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@keyframes toast-in {
-  from {
-    opacity: 0;
-    transform: translateX(16px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@utility glass-in {
-  animation: glass-in 200ms ease-out;
-}
-
-@utility toast-in {
-  animation: toast-in 200ms ease-out;
-}
-
-/* ---------- Motion preferences ---------- */
-
+@utility glass-in { animation: fade-in 180ms ease-out; }
+@utility toast-in { animation: fade-in 180ms ease-out; }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
