@@ -41,7 +41,7 @@ export default function PurchaseHistory() {
     finally { setSaving(false) }
   }
 
-  return <div className="mx-auto w-full max-w-[1440px] px-6 pb-16 pt-12 sm:px-10 lg:px-20 lg:pt-14">
+  return <div className="product-page mx-auto w-full max-w-[1440px] px-6 pb-16 pt-12 sm:px-10 lg:px-20 lg:pt-14">
     <h1 className="text-[32px] font-bold text-white sm:text-[40px]">How did it feel?</h1>
     <p className="mt-3 text-slate-400">A little hindsight makes the next choice easier.</p>
     {error ? <Card className="mt-8 p-6 text-rose-300" role="alert">{error}</Card> : !items ? <Card className="mt-8 p-6"><Loader label="Loading purchases…" /></Card> : items.length ? <div className="mt-8 grid gap-6 md:grid-cols-2">{items.map((item) => <Card key={item.id} className="p-6">

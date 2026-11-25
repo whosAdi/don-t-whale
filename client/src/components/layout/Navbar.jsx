@@ -1,7 +1,7 @@
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/useAuth'
 
-const navLink = ({ isActive }) => `inline-flex min-h-11 items-center whitespace-nowrap text-sm transition-colors hover:text-teal-300 ${isActive ? 'font-semibold text-teal-300' : 'text-slate-200'}`
+const navLink = ({ isActive }) => `inline-flex min-h-10 items-center whitespace-nowrap rounded-lg px-3 text-sm font-medium transition-colors hover:bg-white/5 hover:text-white ${isActive ? 'bg-teal-400/10 font-semibold text-teal-200' : 'text-slate-300'}`
 const mobileLink = ({ isActive }) => `inline-flex min-h-11 items-center justify-center whitespace-nowrap px-1 text-xs ${isActive ? 'font-semibold text-teal-300' : 'text-slate-400'}`
 const mobileSectionFor = (path) => {
   if (path.startsWith('/expenses')) return 'TRACKING'
@@ -25,10 +25,10 @@ export default function Navbar() {
   const handleLogout = () => { logout(); navigate('/') }
 
   return <>
-    <header className="w-full">
-      <nav aria-label="Main navigation" className="mx-auto flex max-w-[1440px] items-center gap-8 px-6 pt-6 sm:px-10 lg:gap-10 lg:px-20 lg:pt-8">
-        <Link to="/" className="shrink-0 font-display text-sm font-bold text-slate-50 xl:text-xl xl:text-teal-300"><span aria-hidden="true" className="mr-3 text-[26px] font-normal leading-none text-teal-300 xl:hidden">◡</span>DON&apos;T WHALE</Link>
-        <div className="hidden min-w-0 flex-1 items-center gap-8 xl:flex">
+    <header className="w-full border-b border-slate-800/70 bg-[#020617]/80">
+      <nav aria-label="Main navigation" className="mx-auto flex min-h-[76px] max-w-[1440px] items-center gap-7 px-6 sm:px-10 lg:px-20">
+        <Link to="/" className="shrink-0 font-display text-sm font-bold tracking-tight text-slate-50 xl:text-lg xl:text-teal-300"><span aria-hidden="true" className="mr-3 text-[26px] font-normal leading-none text-teal-300 xl:hidden">◡</span>DON&apos;T WHALE</Link>
+        <div className="hidden min-w-0 flex-1 items-center gap-1 xl:flex">
           <NavLink to={user ? '/home' : '/'} end className={navLink}>Home</NavLink>
           {user && <NavLink to="/expenses" className={navLink}>Expenses</NavLink>}
           {user && <NavLink to="/posts" className={navLink}>Community</NavLink>}
@@ -37,11 +37,11 @@ export default function Navbar() {
           {user && <NavLink to="/budget" className={navLink}>Budget</NavLink>}
           {isModerator && <NavLink to="/admin" className={navLink}>Admin</NavLink>}
         </div>
-        <div className="ml-auto hidden items-center gap-4 xl:flex">
+        <div className="ml-auto hidden items-center gap-3 xl:flex">
           {!loading && (user ? <>
             <NavLink to="/notifications" className={navLink}>Notifications</NavLink>
-            <Link to={`/users/${encodeURIComponent(user.username)}`} className="text-sm text-slate-400 hover:text-teal-300">{user.username}</Link>
-            <button type="button" onClick={handleLogout} className="min-h-11 text-sm text-slate-400 hover:text-teal-300">Log out</button>
+            <Link to={`/users/${encodeURIComponent(user.username)}`} className="inline-flex min-h-10 items-center rounded-lg border border-slate-700/70 px-3 text-sm font-medium text-slate-200 hover:border-teal-400/40 hover:text-teal-300">{user.username}</Link>
+            <button type="button" onClick={handleLogout} className="min-h-11 px-2 text-sm text-slate-400 hover:text-teal-300">Log out</button>
           </> : <>
             <Link to="/login" className="text-sm text-slate-300 hover:text-teal-300">Log in</Link>
             <Link to="/register" className="rounded-xl bg-teal-500 px-5 py-3 text-sm font-semibold text-slate-950 hover:bg-teal-400">Get started</Link>

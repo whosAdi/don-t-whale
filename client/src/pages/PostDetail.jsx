@@ -45,27 +45,28 @@ export default function PostDetail() {
     finally { setBusy(false) }
   }
   const count = Number(post?.vote_buy_count || 0) + Number(post?.vote_wait_count || 0) + Number(post?.vote_save_count || 0)
-  return <div className="mx-auto w-full max-w-[1440px] px-6 pb-16 pt-12 sm:px-10 lg:px-20 lg:pt-14">
+  return <div className="product-page product-decision mx-auto w-full max-w-[1440px] px-6 pb-16 pt-12 sm:px-10 lg:px-20 lg:pt-14">
     {error ? <Card className="p-6 text-rose-300" role="alert">{error}</Card> : !post ? <Card className="p-6"><Loader label="Loading post…" /></Card> : <>
+      <Link to="/posts" className="product-back-link">← Back to Discover</Link>
+      <div className="product-decision-meta"><span>{post.type}</span>{[post.game_title, post.item_name].filter(Boolean).join(' / ') || 'Community'}</div>
       <h1 className="text-[32px] font-bold text-white sm:text-[40px]">{post.title}</h1>
-      <p className="mt-3 text-sm text-slate-400">{post.category_name || post.type} • {post.game_title || 'Community'} • {post.author_username} • {new Date(post.created_at).toLocaleDateString()}</p>
-      <div className="mt-8 grid items-start gap-8 lg:grid-cols-[1.6fr_0.85fr]">
-        <Card className="p-6">
+      <p className="mt-3 text-sm text-slate-400">{post.author_username} · {new Date(post.created_at).toLocaleDateString()}</p>
+      <div className="product-decision-grid mt-8 grid items-start gap-8 lg:grid-cols-[1.6fr_0.85fr]">
+        <div className="product-decision-story">
+          <h2>The short version</h2>
           <p className="whitespace-pre-wrap text-sm leading-6 text-slate-200">{post.body}</p>
           <div className="mt-4 flex flex-wrap gap-5 text-sm"><button type="button" onClick={like} disabled={busy} className="text-teal-300 hover:underline">{post.liked_by_me ? 'Unlike' : 'Like'} • {post.like_count}</button>{String(user?.id) === String(post.user_id) ? <Link to={`/posts/${post.id}/edit`} className="text-teal-300 hover:underline">Edit post</Link> : <button type="button" onClick={() => setReporting((value) => !value)} className="text-slate-400 hover:text-teal-300">Report post</button>}</div>
           {reporting && <div className="mt-5 space-y-3"><label htmlFor="report-reason" className="text-sm font-semibold">Why are you reporting this post?</label><textarea id="report-reason" value={reportReason} onChange={(event) => setReportReason(event.target.value)} maxLength={500} rows={3} className="w-full rounded-xl border border-[#1e293b] bg-[#0f172a] p-3 text-sm" /><Button onClick={report} disabled={busy}>Submit report</Button></div>}
-          {post.type === 'evaluation' && <div className="mt-6 border-t border-[#1e293b] pt-6">
-            <h2 className="text-xl font-bold">Should you buy it?</h2>
-            <p className="mt-2 text-sm text-slate-400">{count} player {count === 1 ? 'vote' : 'votes'} • Your vote: {post.user_vote || 'none yet'}</p>
-            <div className="mt-4 flex h-3 overflow-hidden rounded-full bg-[#1e293b]">{[['buy', 'bg-teal-400'], ['wait', 'bg-sky-400'], ['save', 'bg-violet-400']].map(([verdict, color]) => <span key={verdict} className={color} style={{ width: count ? `${Number(post[`vote_${verdict}_count`] || 0) / count * 100}%` : 0 }} />)}</div>
-            <div className="mt-3 flex gap-5 text-xs text-slate-400"><span>Buy {post.vote_buy_count}</span><span>Wait {post.vote_wait_count}</span><span>Save {post.vote_save_count}</span></div>
-            <label htmlFor="vote-reason" className="mt-5 block text-sm font-semibold">Reason (optional)</label>
-            <textarea id="vote-reason" value={reason} onChange={(event) => setReason(event.target.value)} maxLength={500} rows={2} className="mt-2 w-full rounded-xl border border-[#1e293b] bg-[#0f172a] p-3 text-sm" />
-            <div className="mt-4 flex gap-3">{['buy', 'wait', 'save'].map((verdict) => <Button key={verdict} variant={post.user_vote === verdict ? 'primary' : 'secondary'} onClick={() => vote(verdict)} disabled={busy}>{verdict.toUpperCase()}</Button>)}</div>
-          </div>}
-          <div className="mt-6 border-t border-[#1e293b] pt-6"><CommentThread post={post} userId={user?.id} onCountChange={() => {}} /></div>
-        </Card>
-        <Card className="p-6"><h2 className="text-xl font-bold">More conversations</h2><p className="mt-4 text-sm text-slate-400">Find more advice from other players.</p><Link to="/posts" className="mt-4 inline-block text-sm text-teal-300 hover:underline">Browse community</Link></Card>
+          <div className="product-decision-comments"><h2>Advice from the community</h2><CommentThread post={post} userId={user?.id} onCountChange={() => {}} /></div>
+        </div>
+        <aside className="product-decision-rail">
+          {post.type === 'evaluation' ? <>
+            <h2>Community verdict</h2><p>{count} {count === 1 ? 'player weighed' : 'players weighed'} in</p>
+            {['wait', 'save', 'buy'].map((verdict) => { const percent = count ? Math.round(Number(post[`vote_${verdict}_count`] || 0) / count * 100) : 0; return <div className={`product-verdict-row is-${verdict}`} key={verdict}><div><strong>{verdict}</strong><span>{percent}%</span></div><div className="product-progress"><span style={{ width: `${percent}%` }} /></div></div> })}
+            <section><h2>What do you think?</h2><div className="product-vote-actions">{['buy', 'wait', 'save'].map((verdict) => <button type="button" key={verdict} className={post.user_vote === verdict ? 'is-active' : ''} onClick={() => vote(verdict)} disabled={busy}>{verdict}</button>)}</div><p>One vote per person. You can change it later.</p><label htmlFor="vote-reason">Reason (optional)</label><textarea id="vote-reason" value={reason} onChange={(event) => setReason(event.target.value)} maxLength={500} rows={2} /></section>
+            <section><h2>Price check</h2><div className="product-budget-line"><span>Current listed price</span><strong>{post.price == null ? '—' : `₱${Number(post.price).toLocaleString('en-PH')}`}</strong></div><Link to="/wishlist" className="product-rail-button">Open wishlist</Link></section>
+          </> : <><h2>More conversations</h2><p>Find more advice from other players.</p><Link to="/posts" className="product-rail-button">Browse community</Link></>}
+        </aside>
       </div>
     </>}
   </div>

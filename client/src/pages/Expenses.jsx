@@ -87,6 +87,13 @@ export default function Expenses() {
   const [saving, setSaving] = useState(false)
   const [expenseToDelete, setExpenseToDelete] = useState(null)
   const [deleting, setDeleting] = useState(false)
+  const [budgetSummary, setBudgetSummary] = useState(null)
+
+  useEffect(() => {
+    let active = true
+    api.get('/budget/current').then((response) => { if (active) setBudgetSummary(response.data.data) }).catch(() => {})
+    return () => { active = false }
+  }, [])
 
   const loadExpenses = useCallback(async () => {
     const response = await api.get('/expenses', {
@@ -235,17 +242,22 @@ export default function Expenses() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[1440px] px-6 pb-16 pt-12 sm:px-10 lg:px-20 lg:pt-14">
-      <header className="mb-8">
+    <div className="product-page product-spending mx-auto w-full max-w-[1440px] px-6 pb-16 pt-12 sm:px-10 lg:px-20 lg:pt-14">
+      <header className="product-page-header mb-8">
         <div>
-          <h1 className="text-[32px] font-bold text-white sm:text-[40px]"><span className="md:hidden">Expenses</span><span className="hidden md:inline">Every purchase, one clear picture.</span></h1>
-          <p className="mt-2 hidden text-slate-400 md:block">
-            Filter your spending and check how purchases felt over time.
-          </p>
+          <h1>My spending</h1>
+          <p>Your purchases, without the guilt trip.</p>
         </div>
+        <Button onClick={openCreateModal} className="product-primary-action">+ Add expense</Button>
       </header>
 
-      <div className="mb-8 grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-[360px_360px_auto]">
+      <h2 className="product-month-heading">{new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' }).format(new Date(`${filters.month}-01T00:00:00`))}</h2>
+      <section className="product-spending-summary" aria-label="Monthly spending summary">
+        <div className="product-spending-total"><span>Spent this month</span><strong>₱{formatAmount(totals.amount)}</strong><p>{budgetSummary?.remaining == null ? 'Set a monthly budget to track what is left.' : `₱${formatAmount(Math.max(0, budgetSummary.remaining))} left of your ₱${formatAmount(budgetSummary.budget)} budget`}</p><div className="product-progress"><span style={{ width: `${Math.min(100, Math.max(0, Number(budgetSummary?.percentUsed) || 0))}%` }} /></div></div>
+        <div className="product-spending-pattern"><span>Your pattern</span><p><strong>{totals.count}</strong> purchases</p><p><strong>{expenses.filter((expense) => expense.regret_rating != null).length ? (expenses.reduce((sum, expense) => sum + (Number(expense.regret_rating) || 0), 0) / expenses.filter((expense) => expense.regret_rating != null).length).toFixed(1) : '—'} / 5</strong> avg. regret</p></div>
+      </section>
+
+      <div className="product-filters product-spending-filters mb-8 grid items-end gap-4 rounded-2xl border border-slate-700/60 bg-slate-900/40 p-5 sm:grid-cols-2 lg:grid-cols-[minmax(180px,1fr)_minmax(180px,1fr)_auto] lg:p-6">
         <Input
           label="Month"
           type="month"
@@ -259,7 +271,7 @@ export default function Expenses() {
             <option key={value} value={value}>{label}</option>
           ))}
         </Select>
-        <Button onClick={openCreateModal} className="hidden min-h-[72px] w-fit md:inline-flex">Add expense</Button>
+        <Button onClick={openCreateModal} className="hidden w-fit md:inline-flex">Add expense</Button>
         <div className="hidden lg:col-start-1 md:block">
           <Input
           label="Game"
@@ -298,6 +310,8 @@ export default function Expenses() {
         </p>
       )}
 
+      <div className="product-section-heading"><h2>Recent expenses</h2><span>{platforms.find((platform) => String(platform.id) === String(filters.platform_id))?.name || 'All platforms'}</span></div>
+
       {listError ? (
         <EmptyState title="Expenses unavailable" description={listError} />
       ) : loading ? (
@@ -310,7 +324,7 @@ export default function Expenses() {
           onAction={openCreateModal}
         />
       ) : (
-        <Card className="p-5 max-md:border-0 max-md:bg-transparent max-md:p-0 sm:p-6">
+        <Card className="product-expense-table p-5 max-md:border-0 max-md:bg-transparent max-md:p-0 sm:p-6">
           <div className="mb-4 hidden grid-cols-[2fr_1fr_1fr_1fr] gap-4 text-xs font-bold uppercase text-slate-400 md:grid">
             <span>Purchase</span><span>Type</span><span>Date</span><span>Amount</span>
           </div>

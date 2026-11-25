@@ -114,7 +114,7 @@ export default function Budget() {
           : null
 
   return (
-    <div className="mx-auto w-full max-w-[1440px] px-6 pb-16 pt-12 sm:px-10 lg:px-20 lg:pt-14">
+    <div className="product-page mx-auto w-full max-w-[1440px] px-6 pb-16 pt-12 sm:px-10 lg:px-20 lg:pt-14">
       <header className="mb-8">
         <h1 className="text-[32px] font-bold text-white sm:text-[40px]">Your spending plan.</h1>
         <p className="mt-2 text-slate-400">

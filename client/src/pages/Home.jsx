@@ -34,9 +34,9 @@ export default function Home() {
   const firstName = user?.username?.split(/[ _-]/)[0] || 'there'
 
   return (
-    <div className="mx-auto w-full max-w-[1440px] px-6 pb-16 pt-12 sm:px-10 lg:px-20 lg:pt-14">
-      <h1 className="text-[32px] font-bold leading-tight text-slate-50 sm:text-[40px]"><span className="md:hidden">Hey, </span><span className="hidden md:inline">Good to see you, </span>{firstName}.</h1>
-      <p className="mt-2 hidden text-base text-slate-400 md:block">Here&apos;s your gaming money at a glance.</p>
+    <div className="product-page product-home mx-auto w-full max-w-[1440px] px-6 pb-16 pt-12 sm:px-10 lg:px-20 lg:pt-14">
+      <h1 className="text-[32px] font-bold leading-tight text-slate-50 sm:text-[40px]">Good to see you, {firstName}.</h1>
+      <p className="mt-2 text-base text-slate-400">Your spending and saved ideas, all in one place.</p>
 
       <div className="mt-6 space-y-5 md:hidden">
         <Card className="p-[18px]">
@@ -73,31 +73,31 @@ export default function Home() {
 
       <div className="hidden md:block">
 
-      <div className="mt-8 grid gap-6 sm:grid-cols-3 lg:max-w-[768px]">
+      <div className="mt-10 grid gap-5 sm:grid-cols-3">
         <Stat label="Spent this month" value={summary ? money(summary.spent) : '—'} detail={percent == null ? 'Set a monthly budget' : `${percent}% of budget`} />
         <Stat label="Remaining" value={summary?.remaining == null ? '—' : money(summary.remaining)} detail="Until month-end" />
         <Stat label="Wishlist value" value={wishlist ? money(wishlist.target_total) : '—'} detail={wishlist ? `${wishlist.count} saved items` : 'Your saved items'} />
       </div>
 
-      <div className="mt-8 grid gap-8 lg:grid-cols-[1.12fr_0.88fr]">
-        <div className="space-y-8">
-          <Card className="p-6">
-            <h2 className="text-lg font-bold text-slate-50">Monthly budget</h2>
-            <p className="mt-4 text-3xl font-bold text-slate-50">
-              {summary ? money(summary.spent) : '—'} <span className="text-slate-400">/ {summary?.budget == null ? 'No limit set' : money(summary.budget)}</span>
+      <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(300px,.85fr)]">
+        <div className="space-y-6">
+          <Card as="section" className="p-7">
+            <div className="flex items-start justify-between gap-4"><div><h2 className="text-xl font-bold text-slate-50">Monthly budget</h2><p className="mt-1 text-sm text-slate-400">Your room to spend this month.</p></div><Link to="/budget" className="inline-flex min-h-11 items-center whitespace-nowrap text-sm font-semibold text-teal-300 hover:text-teal-200">View budget <span aria-hidden="true" className="ml-2">↗</span></Link></div>
+            <p className="mt-8 font-display text-4xl font-bold tracking-tight text-slate-50">
+              {summary ? money(summary.spent) : '—'} <span className="text-base font-normal tracking-normal text-slate-400">of {summary?.budget == null ? 'no limit set' : money(summary.budget)}</span>
             </p>
-            <p className={`mt-4 text-sm ${percent >= 80 ? 'text-amber-400' : 'text-teal-300'}`}>
-              {percent == null ? 'Choose a comfortable monthly limit.' : `${percent}% used${percent >= 80 ? ' • You’re getting close to your limit.' : ''}`}
+            {percent != null && <div className="mt-6 h-2.5 overflow-hidden rounded-full bg-slate-700/70" role="progressbar" aria-label="Monthly budget used" aria-valuenow={Math.max(0, Math.min(percent, 100))} aria-valuemin={0} aria-valuemax={100}><div className={`h-full rounded-full ${percent >= 80 ? 'bg-amber-400' : 'bg-teal-400'}`} style={{ width: `${Math.max(0, Math.min(percent, 100))}%` }} /></div>}
+            <p className={`mt-4 text-sm font-medium ${percent >= 80 ? 'text-amber-300' : 'text-teal-300'}`}>
+              {percent == null ? 'Choose a comfortable monthly limit.' : `${summary?.remaining == null ? '—' : money(summary.remaining)} left · ${percent}% used${percent >= 80 ? ' · Close to your limit' : ''}`}
             </p>
-            <Button as={Link} to="/budget" className="mt-4">View budget</Button>
           </Card>
 
-          <Card className="p-6">
-            <h2 className="text-lg font-bold text-slate-50">Recent expenses</h2>
+          <Card as="section" className="p-7">
+            <div className="flex items-center justify-between gap-4"><h2 className="text-xl font-bold text-slate-50">Recent expenses</h2><Link to="/expenses" className="inline-flex min-h-11 items-center text-sm font-semibold text-teal-300 hover:text-teal-200">See all</Link></div>
             {expenses.length ? (
-              <div className="mt-4 space-y-3">
-                {expenses.slice(0, 2).map((expense) => (
-                  <div key={expense.id} className="flex items-center justify-between gap-4 rounded-xl border border-[#1e293b] p-4">
+              <div className="mt-2 divide-y divide-slate-700/60">
+                {expenses.slice(0, 3).map((expense) => (
+                  <div key={expense.id} className="flex items-center justify-between gap-4 py-4">
                     <div className="min-w-0">
                       <p className="truncate text-sm font-semibold text-slate-50">{expense.title || expense.game_name || 'Purchase'}</p>
                       <p className="mt-1 text-xs text-slate-400">{expense.type?.replace('_', ' ')} • {String(expense.expense_date || '').slice(0, 10)}</p>
@@ -110,20 +110,19 @@ export default function Home() {
           </Card>
         </div>
 
-        <div className="space-y-8">
-          <Card className="p-6">
-            <h2 className="text-lg font-bold text-slate-50">What would you like to do?</h2>
-            <div className="mt-4 flex flex-col items-start gap-3">
-              <Button as={Link} to="/expenses">Add expense</Button>
-              <Link to="/posts" className="min-h-8 text-sm font-semibold text-teal-300 hover:text-teal-200">Ask the community</Link>
-              <Link to="/wishlist" className="min-h-8 text-sm font-semibold text-teal-300 hover:text-teal-200">Review wishlist</Link>
-              <Link to="/reports" className="min-h-8 text-sm font-semibold text-teal-300 hover:text-teal-200">Spending insights</Link>
+        <div className="space-y-6">
+          <Card as="section" className="p-7">
+            <h2 className="text-xl font-bold text-slate-50">Your next move</h2>
+            <p className="mt-2 text-sm leading-6 text-slate-400">Quick paths to the things you use most.</p>
+            <Button as={Link} to="/expenses" className="mt-6">Add expense</Button>
+            <div className="mt-5 divide-y divide-slate-700/60">
+              {[['Review wishlist', '/wishlist'], ['Spending insights', '/reports'], ['Purchase history', '/history']].map(([label, path]) => <Link key={path} to={path} className="flex min-h-12 items-center justify-between gap-4 text-sm font-medium text-slate-200 hover:text-teal-300"><span>{label}</span><span aria-hidden="true">↗</span></Link>)}
             </div>
           </Card>
-          <Card className="p-6">
+          <Card as="section" className="border-teal-400/20 bg-teal-400/[0.06] p-7">
             <h2 className="text-xl font-bold text-slate-50">Ask before you buy</h2>
-            <p className="mt-4 text-sm text-sky-400">Get perspectives from players who understand your hobby.</p>
-            <Link to="/posts" className="mt-4 inline-flex min-h-8 items-center text-sm font-semibold text-teal-300 hover:text-teal-200">Explore community →</Link>
+            <p className="mt-3 text-sm leading-6 text-slate-300">Get perspectives from players who understand your hobby.</p>
+            <Link to="/posts" className="mt-5 inline-flex min-h-11 items-center text-sm font-semibold text-teal-300 hover:text-teal-200">Explore community <span aria-hidden="true" className="ml-2">↗</span></Link>
           </Card>
         </div>
       </div>
@@ -133,9 +132,9 @@ export default function Home() {
 }
 
 function Stat({ label, value, detail }) {
-  return <Card className="p-5">
-    <p className="text-sm text-slate-400">{label}</p>
-    <p className="mt-2 text-2xl font-bold text-slate-50">{value}</p>
-    <p className="mt-2 text-xs text-teal-300">{detail}</p>
+  return <Card className="p-6">
+    <p className="text-sm font-medium text-slate-400">{label}</p>
+    <p className="mt-3 font-display text-3xl font-bold tracking-tight text-slate-50">{value}</p>
+    <p className="mt-2 text-xs font-medium text-teal-300">{detail}</p>
   </Card>
 }

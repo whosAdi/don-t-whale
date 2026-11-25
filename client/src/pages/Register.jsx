@@ -43,12 +43,14 @@ export default function Register() {
     <div className="mx-auto w-full max-w-[1440px] px-6 pb-16 pt-12 sm:px-10 lg:px-20 lg:pt-14">
       <h1 className="text-[32px] font-bold text-white sm:text-[40px]">Start playing smarter.</h1>
       <p className="mt-2 text-slate-400">Create an account and make room for the games you love.</p>
-      <div className="mt-8 grid items-center gap-8 lg:grid-cols-[1.1fr_0.9fr]">
-      <Card className="hidden p-6 lg:block">
-        <h2 className="text-[28px] font-bold text-white">Make your next purchase a choice.</h2>
-        <p className="mt-4 text-base text-slate-400">Track spending, set a comfortable budget, and ask players who get it.</p>
+      <div className="mt-10 grid items-stretch gap-8 lg:grid-cols-[1.1fr_0.9fr]">
+      <Card as="section" className="hidden min-h-[490px] border-teal-400/15 bg-teal-400/[0.04] p-10 lg:flex lg:flex-col lg:justify-between">
+        <div><p className="text-sm font-semibold text-teal-300">A more mindful way to play</p><h2 className="mt-5 max-w-md text-4xl font-bold leading-tight text-white">Make your next purchase a choice.</h2><p className="mt-5 max-w-md text-base leading-7 text-slate-300">Track spending, set a comfortable budget, and ask players who get it.</p></div>
+        <div className="grid grid-cols-3 gap-4 border-t border-slate-700/60 pt-6 text-sm text-slate-300"><span>Know your total</span><span>Save for later</span><span>Buy with confidence</span></div>
       </Card>
-      <Card className="w-full max-w-[520px] p-6">
+      <Card as="section" className="w-full max-w-[520px] p-6 sm:p-8">
+        <h2 className="text-xl font-bold text-white">Create your account</h2>
+        <p className="mt-2 text-sm text-slate-400">It takes just a minute to get started.</p>
         {error && (
           <p
             role="alert"
@@ -91,11 +93,11 @@ export default function Register() {
             onChange={handleChange}
             required
           />
-          <Button type="submit" disabled={busy} className="min-h-[56px]">
+          <Button type="submit" disabled={busy} className="mt-2 min-h-[52px] w-full">
             {busy ? 'Creating account…' : 'Create account'}
           </Button>
         </form>
-        <p className="mt-4 text-sm text-slate-400">
+        <p className="mt-6 text-center text-sm text-slate-400">
           Already have an account?{' '}
           <Link to="/login" className="text-teal-300 transition-colors hover:text-teal-200">
             Log in

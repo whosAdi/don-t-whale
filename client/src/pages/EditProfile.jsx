@@ -135,7 +135,7 @@ export default function EditProfile() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[1440px] px-6 pb-16 pt-12 sm:px-10 lg:px-20 lg:pt-14">
+    <div className="product-page mx-auto w-full max-w-[1440px] px-6 pb-16 pt-12 sm:px-10 lg:px-20 lg:pt-14">
       <div className="mb-8">
         <h1 className="text-[32px] font-bold text-white sm:text-[40px]"><span className="md:hidden">Your profile</span><span className="hidden md:inline">{profile.username}.</span></h1>
         <p className="mt-2 hidden text-slate-400 md:block">

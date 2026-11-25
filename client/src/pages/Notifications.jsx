@@ -19,7 +19,7 @@ export default function Notifications() {
     if (notice.is_read) return
     try { await api.patch(`/notifications/${notice.id}/read`); setData((current) => ({ ...current, notices: current.notices.map((entry) => entry.id === notice.id ? { ...entry, is_read: 1 } : entry) })) } catch { /* Keep the notice visible if read state cannot be saved. */ }
   }
-  return <div className="mx-auto w-full max-w-[1440px] px-6 pb-16 pt-12 sm:px-10 lg:px-20 lg:pt-14">
+  return <div className="product-page mx-auto w-full max-w-[1440px] px-6 pb-16 pt-12 sm:px-10 lg:px-20 lg:pt-14">
     <h1 className="text-[32px] font-bold text-white sm:text-[40px]">Your updates.</h1>
     <p className="mt-3 text-slate-400">Replies and budget nudges in one place.</p>
     {error ? <Card className="mt-8 p-6 text-rose-300" role="alert">{error}</Card> : !data ? <Card className="mt-8 p-6"><Loader label="Loading updates…" /></Card> : <div className="mt-8 grid items-start gap-8 lg:grid-cols-2">

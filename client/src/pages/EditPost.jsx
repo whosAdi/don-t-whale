@@ -38,7 +38,7 @@ export default function EditPost() {
     catch (requestError) { setError(requestError.response?.data?.message || 'Unable to save post.') }
     finally { setBusy(false) }
   }
-  return <div className="mx-auto w-full max-w-[1440px] px-6 pb-16 pt-12 sm:px-10 lg:px-20 lg:pt-14">
+  return <div className="product-page mx-auto w-full max-w-[1440px] px-6 pb-16 pt-12 sm:px-10 lg:px-20 lg:pt-14">
     <h1 className="text-[32px] font-bold text-white sm:text-[40px]">Edit your post</h1>
     {error && <Card className="mt-6 p-5 text-rose-300" role="alert">{error}</Card>}
     {!post && !error ? <Card className="mt-6 p-6"><Loader label="Loading post…" /></Card> : post && String(post.user_id) !== String(user?.id) ? <Card className="mt-6 p-6"><p>You can only edit your own posts.</p><Link to={`/posts/${id}`} className="mt-4 inline-block text-teal-300">Back to post</Link></Card> : post && <Card className="mt-6 max-w-3xl p-6"><form onSubmit={save} className="space-y-5">

@@ -224,30 +224,31 @@ export default function Wishlist() {
   const purchasedItems = items.filter((item) => item.status === 'purchased')
 
   return (
-    <div className="mx-auto w-full max-w-[1440px] px-6 pb-16 pt-12 sm:px-10 lg:px-20 lg:pt-14">
-      <header className="mb-8">
+    <div className="product-page product-wishlist mx-auto w-full max-w-[1440px] px-6 pb-16 pt-12 sm:px-10 lg:px-20 lg:pt-14">
+      <header className="product-page-header mb-8">
         <div>
-          <h1 className="text-[32px] font-bold text-white sm:text-[40px]">Worth the wait.</h1>
-          <p className="mt-2 text-slate-400">
-            Save the things you want and choose the right time to buy.
-          </p>
+          <h1>Wishlist</h1>
+          <p>Keep the idea. Decide when it fits.</p>
         </div>
+        <Button onClick={openCreateModal} className="product-primary-action">+ Add an item</Button>
       </header>
 
-      <div className="mb-8 grid items-center gap-8 lg:grid-cols-[0.65fr_1.35fr]">
+      <div className="product-pause-banner"><div><h2>A little distance helps.</h2><p>{totals.count} {totals.count === 1 ? 'item is' : 'items are'} waiting for a second look. Your budget has room for a planned purchase when it fits.</p></div><span>Take your time</span></div>
+
+      <div className="product-wishlist-old-summary mb-8 grid items-stretch gap-5 lg:grid-cols-[0.65fr_1.35fr]">
         <Card className="p-6">
           <p className="text-sm text-slate-400">{totals.count} saved items</p>
           <p className="mt-4 text-3xl font-bold text-white">₱ {formatAmount(Number(totals.target_total))}</p>
           <p className="mt-4 text-sm text-slate-400">Potential spend</p>
         </Card>
-        <Card className="hidden p-6 lg:block">
+        <Card className="hidden p-7 lg:block">
           <h2 className="text-xl font-bold text-white">Your next good decision</h2>
-          <p className="mt-4 text-sm text-slate-400">Target prices help you spot a purchase that feels right.</p>
-          <Button onClick={openCreateModal} className="mt-4 min-h-[72px]">Add item</Button>
+          <p className="mt-3 text-sm leading-6 text-slate-400">Target prices help you spot a purchase that feels right.</p>
+          <Button onClick={openCreateModal} className="mt-5">Add item</Button>
         </Card>
       </div>
       <Button onClick={openCreateModal} className="mb-6 min-h-[100px] lg:hidden">Add to wishlist</Button>
-      <Link to="/history" className="mb-6 inline-flex min-h-11 items-center text-sm font-semibold text-teal-300 hover:underline">View purchase history →</Link>
+      <Link to="/history" className="product-history-link mb-6 inline-flex min-h-11 items-center text-sm font-semibold text-teal-300 hover:underline">View purchase history →</Link>
 
       {error ? (
         <EmptyState title="Wishlist unavailable" description={error} />
@@ -264,17 +265,18 @@ export default function Wishlist() {
         <div className="space-y-8">
           <section aria-labelledby="wishlist-active-heading">
             <h2 id="wishlist-active-heading" className="mb-3 text-lg font-semibold text-white">
-              Want to get
+              Saved for later
             </h2>
             {activeItems.length === 0 ? (
               <Card className="p-5 text-sm text-slate-400">
                 Nothing on your active wishlist right now.
               </Card>
             ) : (
-              <div className="grid gap-6 md:grid-cols-2">
+              <div className="product-wishlist-list grid gap-6 md:grid-cols-2">
                 {activeItems.map((item) => (
-                  <Card key={item.id} className="p-4 sm:p-5">
+                  <Card key={item.id} className="product-wishlist-card p-4 sm:p-5">
                     <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                      <span className="product-game-tile" aria-hidden="true">{(item.game_title || item.title).split(/\s+/).map((word) => word[0]).slice(0, 2).join('').toUpperCase()}</span>
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
                           <h3 className="break-words text-lg font-semibold text-white">{item.title}</h3>
