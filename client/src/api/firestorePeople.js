@@ -1,8 +1,9 @@
 import { EmailAuthProvider, reauthenticateWithCredential, updatePassword } from 'firebase/auth'
 import {
-  account, all, create, firebaseAuth, firestore, matching, modify, newest,
-  one, own, ref, sameId, writeBatch,
+  account, all, firebaseAuth, firestore, matching, modify, newest,
+  one, ref, sameId, setDoc, writeBatch,
 } from './firestoreStore'
+import { notificationSummary } from './firestoreNotices'
 
 const invalid = (message) => { throw new Error(message) }
 
@@ -73,19 +74,19 @@ export async function changeOwnPassword(body) {
 
 export async function notifications() {
   const user = await account()
-  const [posts, comments, profiles, notices] = await Promise.all([
-    matching('posts', 'is_hidden', 0), matching('comments', 'is_hidden', 0), all('public_profiles'), own('notifications'),
+  const [posts, comments, profiles, summary] = await Promise.all([
+    matching('posts', 'is_hidden', 0), matching('comments', 'is_hidden', 0), all('public_profiles'), notificationSummary(),
   ])
   const myPosts = posts.filter((post) => sameId(post.user_id, user.id))
   const replies = comments.filter((comment) =>
-    !comment.is_hidden && !sameId(comment.user_id, user.id) &&
+    !comment.is_hidden && !sameId(comment.user_id, user.id) && !summary.notices.some((notice) => notice.type === 'reply' && sameId(notice.target_id, comment.id)) &&
     myPosts.some((post) => sameId(post.id, comment.post_id))
   ).sort(newest).slice(0, 30).map((comment) => ({
     id: comment.id, post_id: comment.post_id, created_at: comment.created_at,
     post_title: myPosts.find((post) => sameId(post.id, comment.post_id))?.title,
     author: profiles.find((profile) => sameId(profile.id, comment.user_id))?.username,
   }))
-  return { replies, notices: notices.sort(newest).slice(0, 30).map((item) => ({ ...item, body: item.message })) }
+  return { replies, notices: summary.notices.map((item) => ({ ...item, body: item.message })), unreadCount: summary.unreadCount }
 }
 
 export async function markNoticeRead(id) {
@@ -107,13 +108,16 @@ export async function submitReport(body) {
   if (!target || target.is_hidden) invalid('Content not found')
   if (sameId(target.user_id, user.id)) invalid('You cannot report your own content')
   const existing = await ownReports(user.id)
-  if (existing.some((item) => item.status === 'pending' && item.target_type === type && sameId(item.target_id, body.target_id))) {
-    invalid('You already have a pending report for this content')
+  if (existing.some((item) => item.target_type === type && sameId(item.target_id, body.target_id))) {
+    invalid('You have already reported this content')
   }
-  const report = await create('reports', {
+  const id = `${type}:${target.id}:${user.id}`
+  const report = {
+    id,
     reporter_id: user.id, target_type: type, target_id: target.id,
     reason, status: 'pending', reviewed_by: null, created_at: new Date().toISOString(),
-  })
+  }
+  await setDoc(ref('reports', id), report)
   return { id: report.id }
 }
 

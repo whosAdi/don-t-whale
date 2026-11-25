@@ -32,6 +32,10 @@
 .taxonomy-account button { margin-left: auto; color: #afcac4; font-size: 11px; }
 .taxonomy-account button:hover { color: white; }
 .taxonomy-main { min-width: 0; }
+.admin-topbar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; padding: 14px 44px; border-bottom: 1px solid #d9ded9; background: #fffefa; color: #455b59; font-size: 13px; }
+.admin-topbar nav, .admin-topbar > div { display: flex; align-items: center; gap: 12px; }
+.admin-topbar a { color: #16746d; font-weight: 600; }
+@media (max-width: 640px) { .admin-topbar { padding: 12px 20px; } }
 .taxonomy-content { max-width: 1240px; margin: 0 auto; padding: 28px 44px 70px; }
 .taxonomy-heading h1 { margin: 0; font: 700 32px/1.2 'Space Grotesk', sans-serif; }
 .taxonomy-heading p { margin-top: 8px; color: var(--tax-muted); font-size: 14px; }

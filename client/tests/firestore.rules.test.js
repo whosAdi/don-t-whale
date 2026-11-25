@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { fileURLToPath } from 'node:url'
 import { dirname, resolve } from 'node:path'
 import { assertFails, assertSucceeds, initializeTestEnvironment } from '@firebase/rules-unit-testing'
-import { collection, doc, getDoc, getDocs, query, setDoc, updateDoc, where } from 'firebase/firestore'
+import { collection, deleteDoc, doc, getDoc, getDocs, query, setDoc, updateDoc, where } from 'firebase/firestore'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 let env
@@ -69,6 +69,17 @@ test('users cannot pin their own posts, but can edit their text', async () => {
   await assertSucceeds(updateDoc(doc(member, 'posts', '12'), { body: 'Updated' }))
 })
 
+test('staff can delete reported posts and comments while members cannot delete others content', async () => {
+  await env.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), 'comments', '30'), { id: 30, post_id: 12, user_id: 2, body: 'Comment', is_hidden: 0 })
+  })
+  const moderator = db('4', 'd@example.com')
+  const other = db('3', 'c@example.com')
+  await assertFails(deleteDoc(doc(other, 'posts', '12')))
+  await assertSucceeds(deleteDoc(doc(moderator, 'comments', '30')))
+  await assertSucceeds(deleteDoc(doc(moderator, 'posts', '12')))
+})
+
 test('public profile is readable without login, private account is not', async () => {
   const anonymous = env.unauthenticatedContext().firestore()
   const profile = await assertSucceeds(getDoc(doc(anonymous, 'public_profiles', '2')))
@@ -103,4 +114,44 @@ test('likes and votes require deterministic IDs for one action per user', async 
   const vote = { id: '12:2', post_id: 12, user_id: 2, verdict: 'buy', reason: null }
   await assertFails(setDoc(doc(member, 'votes', '998'), vote))
   await assertSucceeds(setDoc(doc(member, 'votes', vote.id), vote))
+})
+
+test('reply notifications can only target the post author for the actor’s comment', async () => {
+  await env.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), 'users', '5'), { id: 5, username: 'friend', email: 'friend@example.com', role: 'user', status: 'active' })
+  })
+  const commenter = db('5', 'friend@example.com')
+  await assertSucceeds(setDoc(doc(commenter, 'comments', '20'), {
+    id: 20, post_id: 12, user_id: 5, parent_id: null, body: 'Reply', is_hidden: 0,
+  }))
+  const notice = {
+    id: 'reply:20', user_id: 2, actor_id: 5, type: 'reply', target_id: 20,
+    post_id: 12, message: 'Someone replied', link: '/posts/12', is_read: 0,
+    created_at: '2026-11-25 12:00:00',
+  }
+  await assertSucceeds(setDoc(doc(commenter, 'notifications', notice.id), notice))
+  await assertFails(setDoc(doc(commenter, 'notifications', 'reply:21'), { ...notice, id: 'reply:21', target_id: 21 }))
+  await assertFails(setDoc(doc(commenter, 'notifications', 'reply:22'), { ...notice, id: 'reply:22', user_id: 1, target_id: 20 }))
+})
+
+test('vote and budget notices require matching actions and deterministic IDs', async () => {
+  await env.withSecurityRulesDisabled(async (context) => {
+    const store = context.firestore()
+    await setDoc(doc(store, 'posts', '13'), { id: 13, user_id: 1, type: 'evaluation', title: 'Worth it?', is_hidden: 0, is_pinned: 0, is_locked: 0 })
+  })
+  const member = db('2', 'b@example.com')
+  await assertSucceeds(setDoc(doc(member, 'votes', '13:2'), { id: '13:2', post_id: 13, user_id: 2, verdict: 'buy' }))
+  const voteNotice = { id: 'vote:13:2', user_id: 1, actor_id: 2, type: 'vote', target_id: 13, post_id: 13, message: 'A vote', link: '/posts/13', is_read: 0, created_at: '2026-11-25 12:00:00' }
+  await assertSucceeds(setDoc(doc(member, 'notifications', voteNotice.id), voteNotice))
+  await assertFails(setDoc(doc(member, 'notifications', 'vote:13:3'), { ...voteNotice, id: 'vote:13:3' }))
+  const budgetNotice = { id: 'budget:2:2026-11:80', user_id: 2, actor_id: 2, type: 'budget_warning', month: '2026-11', threshold: 80, message: 'Budget warning', link: '/budget', is_read: 0, created_at: '2026-11-25 12:00:00' }
+  await assertSucceeds(setDoc(doc(member, 'notifications', budgetNotice.id), budgetNotice))
+  await assertFails(setDoc(doc(member, 'notifications', 'budget:1:2026-11:80'), { ...budgetNotice, id: 'budget:1:2026-11:80', user_id: 1 }))
+})
+
+test('reports use one stable ID per reporter and target', async () => {
+  const admin = db('1', 'a@example.com')
+  const report = { id: 'post:12:1', reporter_id: 1, target_type: 'post', target_id: 12, reason: 'Spam', status: 'pending', reviewed_by: null }
+  await assertSucceeds(setDoc(doc(admin, 'reports', report.id), report))
+  await assertFails(setDoc(doc(admin, 'reports', 'other-id'), { ...report, id: 'other-id' }))
 })

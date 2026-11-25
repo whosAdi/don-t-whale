@@ -23,6 +23,7 @@ export default function AdminLayout() {
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const activeOther = otherSections.some(([, path]) => path === pathname)
+  const section = [...mainSections, ...otherSections].find(([, path]) => path === pathname)?.[0] || 'Overview'
   const handleLogout = () => { logout(); navigate('/') }
 
   return <div className="taxonomy-shell admin-shell">
@@ -50,6 +51,7 @@ export default function AdminLayout() {
       </div>
     </aside>
     <main className="taxonomy-main">
+      <div className="admin-topbar"><nav aria-label="Breadcrumb"><Link to="/admin/overview">Admin</Link><span aria-hidden="true">/</span><span aria-current="page">{section}</span></nav><div><span>{user?.role === 'admin' ? 'Administrator' : 'Moderator'}</span><Link to="/home">Back to app</Link></div></div>
       <div className="taxonomy-content admin-content">
         <header className="taxonomy-heading"><h1>Admin console</h1><p>Review the community and manage the catalog.</p></header>
         <nav className="taxonomy-tabs" aria-label="Admin console sections">

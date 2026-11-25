@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
+import { Bar, BarChart, CartesianGrid, Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import api from '../api/axios'
 import Button from '../components/ui/Button'
 import Card from '../components/ui/Card'
@@ -6,60 +7,90 @@ import Select from '../components/ui/Select'
 import Loader from '../components/ui/Loader'
 
 const money = (value) => `₱ ${new Intl.NumberFormat('en-PH', { maximumFractionDigits: 0 }).format(Number(value) || 0)}`
-const typeNames = { game: 'Games', in_game: 'In-game items', subscription: 'Subscriptions', dlc: 'DLC', cosmetic: 'Cosmetics' }
-const monthKey = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`
+const colors = ['#2dd4bf', '#38bdf8', '#fbbf24', '#a78bfa', '#fb7185', '#94a3b8']
+const chartText = { fill: '#94a3b8', fontSize: 12 }
+const tooltipStyle = { background: '#0f172a', border: '1px solid #334155', borderRadius: 12, color: '#f8fafc' }
+const today = () => {
+  const date = new Date()
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+}
+const monthsAgo = (count) => {
+  const date = new Date()
+  date.setDate(1)
+  date.setMonth(date.getMonth() - count + 1)
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-01`
+}
+const csvCell = (value) => {
+  const text = String(value ?? '')
+  const safe = /^[=+@-]/.test(text) ? `'${text}` : text
+  return `"${safe.replaceAll('"', '""')}"`
+}
 
 export default function SpendingInsights() {
-  const [range, setRange] = useState(6)
-  const [months, setMonths] = useState(null)
-  const [budget, setBudget] = useState(null)
+  const [range, setRange] = useState('all')
+  const [start, setStart] = useState('')
+  const [end, setEnd] = useState('')
+  const [report, setReport] = useState(null)
   const [error, setError] = useState('')
 
   useEffect(() => {
     let active = true
-    const now = new Date()
-    const keys = Array.from({ length: range }, (_, index) => monthKey(new Date(now.getFullYear(), now.getMonth() - (range - index - 1), 1)))
-    Promise.all([Promise.all(keys.map((month) => api.get('/expenses', { params: { month } }))), api.get('/budget/current')])
-      .then(([responses, budgetResponse]) => {
-        if (!active) return
-        setMonths(responses.map((response, index) => ({ month: keys[index], ...response.data.data })))
-        setBudget(budgetResponse.data.data)
-        setError('')
-      })
+    api.get('/reports/spending', { params: { start, end } })
+      .then((response) => { if (active) { setReport(response.data.data); setError('') } })
       .catch((requestError) => { if (active) setError(requestError.response?.data?.message || 'Unable to load spending insights.') })
     return () => { active = false }
-  }, [range])
+  }, [start, end])
 
-  const expenses = useMemo(() => (months || []).flatMap((month) => month.expenses || []), [months])
-  const byType = useMemo(() => expenses.reduce((result, expense) => {
-    result[expense.type] = (result[expense.type] || 0) + Number(expense.amount)
-    return result
-  }, {}), [expenses])
-  const max = Math.max(1, ...(months || []).map((month) => Number(month.totals?.amount || 0)))
+  const changeRange = (value) => {
+    setRange(value)
+    if (value === 'all') { setReport(null); setStart(''); setEnd('') }
+    else if (value !== 'custom') { setReport(null); setStart(monthsAgo(Number(value))); setEnd(today()) }
+  }
   const exportCsv = () => {
-    const rows = [['Date', 'Title', 'Type', 'Amount'], ...expenses.map((expense) => [String(expense.expense_date).slice(0, 10), expense.title, expense.type, expense.amount])]
-    const csv = rows.map((row) => row.map((value) => `"${String(value ?? '').replaceAll('"', '""')}"`).join(',')).join('\r\n')
-    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
+    if (!report) return
+    const rows = [['Date', 'Title', 'Game', 'Category', 'Amount', 'Regret rating'],
+      ...report.expenses.map((item) => [String(item.expense_date).slice(0, 10), item.title,
+        item.custom_game_title || item.game_title || '', item.type, item.amount, item.regret_rating ?? ''])]
+    const csv = rows.map((row) => row.map(csvCell).join(',')).join('\r\n')
+    const url = URL.createObjectURL(new Blob(['\ufeff', csv], { type: 'text/csv;charset=utf-8' }))
     const link = document.createElement('a')
     link.href = url
-    link.download = 'dont-whale-spending.csv'
+    link.download = `dont-whale-spending-${start || 'all'}-${end || 'all'}.csv`
+    document.body.appendChild(link)
     link.click()
-    URL.revokeObjectURL(url)
+    link.remove()
+    window.setTimeout(() => URL.revokeObjectURL(url), 60000)
   }
+  const latest = report?.byMonth.at(-1)
 
   return <div className="product-page mx-auto w-full max-w-[1440px] px-6 pb-16 pt-12 sm:px-10 lg:px-20 lg:pt-14">
     <h1 className="text-[32px] font-bold text-white sm:text-[40px]">Spending insights.</h1>
-    <p className="mt-3 text-slate-400">See patterns at your own pace.</p>
+    <p className="mt-3 text-slate-400">See where the money went, and how those purchases felt afterward.</p>
     <div className="mt-8 flex flex-wrap items-end gap-4">
-      <div className="w-64"><Select label="Date range" value={range} onChange={(event) => { setMonths(null); setRange(Number(event.target.value)) }}><option value={3}>Last 3 months</option><option value={6}>Last 6 months</option><option value={12}>Last 12 months</option></Select></div>
-      <Button onClick={exportCsv} disabled={!months || !expenses.length} className="min-h-[72px]">Export CSV</Button>
+      <div className="w-48"><Select label="Date range" value={range} onChange={(event) => changeRange(event.target.value)}><option value="all">All time</option><option value="3">Last 3 months</option><option value="6">Last 6 months</option><option value="12">Last 12 months</option><option value="custom">Custom dates</option></Select></div>
+      <label className="flex flex-col gap-2 text-sm text-slate-300">From<input type="date" value={start} max={end || undefined} onChange={(event) => { setReport(null); setRange('custom'); setStart(event.target.value) }} className="min-h-12 rounded-xl border border-slate-700 bg-slate-900 px-3 text-slate-100" /></label>
+      <label className="flex flex-col gap-2 text-sm text-slate-300">To<input type="date" value={end} min={start || undefined} onChange={(event) => { setReport(null); setRange('custom'); setEnd(event.target.value) }} className="min-h-12 rounded-xl border border-slate-700 bg-slate-900 px-3 text-slate-100" /></label>
+      <Button onClick={exportCsv} disabled={!report}>Export CSV</Button>
     </div>
-    {error ? <Card className="mt-8 p-6 text-rose-300" role="alert">{error}</Card> : !months ? <Card className="mt-8 p-6"><Loader label="Loading spending insights…" /></Card> : <>
-      <div className="mt-8 grid gap-6 lg:grid-cols-[1.4fr_0.9fr]">
-        <Card className="p-6"><h2 className="text-xl font-bold">Spending by month</h2><div className="mt-6 flex h-36 items-end gap-4">{months.map((month) => <div key={month.month} className="flex min-w-0 flex-1 flex-col items-center gap-3"><div className="w-full max-w-8 bg-teal-400" style={{ height: `${Math.max(4, Number(month.totals?.amount || 0) / max * 100)}px` }} title={money(month.totals?.amount)} /><span className="text-xs text-slate-400">{new Date(`${month.month}-01T00:00:00`).toLocaleDateString('en-US', { month: 'short' })}</span></div>)}</div></Card>
-        <Card className="p-6"><h2 className="text-xl font-bold">Purchase types</h2><div className="mt-5 space-y-3">{Object.entries(byType).length ? Object.entries(byType).sort((a, b) => b[1] - a[1]).map(([type, amount]) => <div key={type} className="flex justify-between gap-4 text-sm"><span>{typeNames[type] || type}</span><span>{money(amount)}</span></div>) : <p className="text-sm text-slate-400">No purchases in this range.</p>}</div></Card>
+    {error ? <Card className="mt-8 p-6 text-rose-300" role="alert">{error}</Card> : !report ? <Card className="mt-8 p-6"><Loader label="Loading spending insights…" /></Card> : <>
+      <div className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <Insight label="Spent in range" value={money(report.total)} detail={`${report.count} recorded ${report.count === 1 ? 'expense' : 'expenses'}`} />
+        <Insight label="Budget vs actual" value={latest?.budget == null ? 'No budget set' : `${money(latest.amount)} / ${money(latest.budget)}`} detail={latest ? `Latest month: ${latest.month}` : 'No spending in this range'} />
+        <Insight label="Most regretted category" value={report.mostRegrettedCategory || 'Not rated yet'} detail="Highest average regret rating" />
+        <Insight label="Wishlist total" value={money(report.wishlistTotal)} detail="Current unpurchased items" />
       </div>
-      <div className="mt-6 grid gap-6 lg:grid-cols-2"><Card className="p-6"><p className="text-sm text-slate-400">Most spent category</p><h2 className="mt-4 text-xl font-bold">{Object.entries(byType).sort((a, b) => b[1] - a[1])[0]?.[0] ? typeNames[Object.entries(byType).sort((a, b) => b[1] - a[1])[0][0]] : '—'}</h2></Card><Card className="p-6"><p className="text-sm text-slate-400">Budget vs actual this month</p><h2 className="mt-4 text-xl font-bold">{budget?.budget == null ? 'No budget set' : `${money(budget.budget)} / ${money(budget.spent)}`}</h2></Card></div>
+      <div className="mt-6 grid gap-6 xl:grid-cols-2">
+        <Card as="section" className="p-6"><h2 className="text-xl font-bold text-white">Spending by month</h2><p className="mt-1 text-sm text-slate-400">Compare each month with its budget.</p>{report.byMonth.length ? <div className="mt-6 h-72" role="img" aria-label="Monthly spending and budget bar chart"><ResponsiveContainer width="100%" height="100%"><BarChart data={report.byMonth}><CartesianGrid stroke="#1e293b" vertical={false} /><XAxis dataKey="month" tick={chartText} axisLine={false} tickLine={false} /><YAxis tick={chartText} axisLine={false} tickLine={false} width={54} /><Tooltip contentStyle={tooltipStyle} formatter={(value) => money(value)} /><Legend /><Bar name="Actual" dataKey="amount" fill="#2dd4bf" radius={[5, 5, 0, 0]} /><Bar name="Budget" dataKey="budget" fill="#38bdf8" radius={[5, 5, 0, 0]} /></BarChart></ResponsiveContainer></div> : <Empty>No spending or budgets in this range.</Empty>}</Card>
+        <Card as="section" className="p-6"><h2 className="text-xl font-bold text-white">Spending by game</h2><p className="mt-1 text-sm text-slate-400">The games that drew the most spending.</p>{report.byGame.length ? <div className="mt-6 h-72" role="img" aria-label="Spending by game bar chart"><ResponsiveContainer width="100%" height="100%"><BarChart data={report.byGame.slice(0, 6)} layout="vertical" margin={{ left: 8, right: 16 }}><CartesianGrid stroke="#1e293b" horizontal={false} /><XAxis type="number" tick={chartText} axisLine={false} tickLine={false} /><YAxis type="category" dataKey="name" tick={chartText} axisLine={false} tickLine={false} width={110} /><Tooltip contentStyle={tooltipStyle} formatter={(value) => money(value)} /><Bar dataKey="amount" name="Spent" fill="#38bdf8" radius={[0, 5, 5, 0]} /></BarChart></ResponsiveContainer></div> : <Empty>Record an expense to see game spending.</Empty>}</Card>
+        <Card as="section" className="p-6"><h2 className="text-xl font-bold text-white">Spending by category</h2><p className="mt-1 text-sm text-slate-400">Categories use the expense type you selected.</p>{report.byCategory.length ? <div className="mt-6 h-72" role="img" aria-label="Spending by category pie chart"><ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={report.byCategory} dataKey="amount" nameKey="name" innerRadius={60} outerRadius={95} paddingAngle={3}>{report.byCategory.map((item, index) => <Cell key={item.name} fill={colors[index % colors.length]} />)}</Pie><Tooltip contentStyle={tooltipStyle} formatter={(value) => money(value)} /><Legend /></PieChart></ResponsiveContainer></div> : <Empty>No category spending in this range.</Empty>}</Card>
+        <Card as="section" className="p-6"><h2 className="text-xl font-bold text-white">Regret by category</h2><p className="mt-1 text-sm text-slate-400">Average rating from purchases you scored.</p><div className="mt-5 space-y-4">{report.byCategory.filter((item) => item.ratedCount).length ? report.byCategory.filter((item) => item.ratedCount).sort((a, b) => b.averageRegret - a.averageRegret).map((item) => <div key={item.name}><div className="flex justify-between gap-4 text-sm"><span>{item.name}</span><span>{item.averageRegret.toFixed(1)} / 5</span></div><div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-800"><div className="h-full rounded-full bg-amber-400" style={{ width: `${item.averageRegret / 5 * 100}%` }} /></div></div>) : <Empty>Rate a purchase to see what you regret most.</Empty>}</div></Card>
+      </div>
     </>}
   </div>
 }
+
+function Insight({ label, value, detail }) {
+  return <Card className="p-5"><p className="text-sm text-slate-400">{label}</p><p className="mt-3 text-xl font-bold text-white">{value}</p><p className="mt-2 text-xs text-teal-300">{detail}</p></Card>
+}
+
+function Empty({ children }) { return <p className="mt-8 text-sm text-slate-400">{children}</p> }

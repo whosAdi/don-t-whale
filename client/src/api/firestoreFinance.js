@@ -2,6 +2,7 @@ import {
   account, all, create, modify, monthNow, newest, now, one, own,
   ref, remove, runTransaction, sameId, sum, nextId, firestore,
 } from './firestoreStore'
+import { notifyBudget } from './firestoreNotices'
 
 const expenseTypes = ['game', 'in_game', 'subscription', 'dlc', 'cosmetic']
 const byName = (left, right) => String(left.title || left.name).localeCompare(String(right.title || right.name))
@@ -25,7 +26,9 @@ export async function setBudget(amount) {
   const current = (await own('budgets')).find((item) => item.month === monthNow())
   if (current) await modify('budgets', current.id, { amount: Number(amount) })
   else await create('budgets', { user_id: user.id, month: monthNow(), amount: Number(amount) })
-  return budgetSummary()
+  const summary = await budgetSummary()
+  await notifyBudget(summary)
+  return summary
 }
 
 const decorateExpense = (item, games, platforms) => ({
@@ -78,6 +81,7 @@ export async function saveExpense(id, body) {
       created_at: now(),
     })
   if (!sameId(saved.user_id, user.id)) invalid('Expense not found')
+  if (String(saved.expense_date).startsWith(monthNow())) await notifyBudget(await budgetSummary())
   const [games, platforms] = await Promise.all([all('games'), all('platforms')])
   return { expense: decorateExpense(saved, games, platforms) }
 }
@@ -181,6 +185,7 @@ export async function purchaseWishlist(id, body) {
     transaction.update(wishRef, { status: 'purchased' })
     return { wishlist_id: wish.id, expense_id: expenseId, purchase_id: purchaseId, amount: expense.amount, expense_date: expense.expense_date }
   })
+  if (String(result.expense_date).startsWith(monthNow())) await notifyBudget(await budgetSummary())
   return result
 }
 

@@ -5,6 +5,7 @@ import Card from '../ui/Card'
 import ConfirmDialog from '../ui/ConfirmDialog'
 import EmptyState from '../ui/EmptyState'
 import Loader from '../ui/Loader'
+import Modal from '../ui/Modal'
 import { useToast } from '../../context/useToast'
 
 const dateLabel = (value) => {
@@ -215,6 +216,8 @@ export default function CommentThread({ post, userId, onCountChange }) {
   const [busyId, setBusyId] = useState(null)
   const [commentToDelete, setCommentToDelete] = useState(null)
   const [deleting, setDeleting] = useState(false)
+  const [reportingComment, setReportingComment] = useState(null)
+  const [reportReason, setReportReason] = useState('')
 
   useEffect(() => {
     let active = true
@@ -336,12 +339,13 @@ export default function CommentThread({ post, userId, onCountChange }) {
     }
   }
 
-  const reportComment = async (comment) => {
-    const reason = window.prompt('Why are you reporting this comment?')
-    if (!reason?.trim()) return
-    setBusyId(comment.id)
+  const reportComment = async () => {
+    if (!reportingComment || reportReason.trim().length < 3) return
+    setBusyId(reportingComment.id)
     try {
-      await api.post('/reports', { target_type: 'comment', target_id: comment.id, reason: reason.trim() })
+      await api.post('/reports', { target_type: 'comment', target_id: reportingComment.id, reason: reportReason.trim() })
+      setReportingComment(null)
+      setReportReason('')
       showToast('Report submitted for review.')
     } catch (requestError) {
       showToast(requestError.response?.data?.message || 'Unable to submit report.', 'error')
@@ -412,7 +416,7 @@ export default function CommentThread({ post, userId, onCountChange }) {
               onEdit={updateComment}
               onDelete={setCommentToDelete}
               onLike={toggleLike}
-              onReport={reportComment}
+              onReport={(comment) => { setReportingComment(comment); setReportReason('') }}
               editingId={editingId}
               setEditingId={setEditingId}
               editBody={editBody}
@@ -434,6 +438,11 @@ export default function CommentThread({ post, userId, onCountChange }) {
         confirmText="Delete comment"
         busy={deleting}
       />
+      <Modal open={Boolean(reportingComment)} onClose={() => { if (busyId == null) setReportingComment(null) }} title="Report comment" footer={<><Button variant="secondary" onClick={() => setReportingComment(null)} disabled={busyId != null}>Cancel</Button><Button onClick={reportComment} disabled={busyId != null || reportReason.trim().length < 3}>Send report</Button></>}>
+        <label htmlFor="comment-report-reason" className="text-sm font-semibold text-slate-200">Why are you reporting this comment?</label>
+        <textarea id="comment-report-reason" value={reportReason} onChange={(event) => setReportReason(event.target.value)} minLength={3} maxLength={500} rows={4} className="mt-3 w-full rounded-xl border border-slate-700 bg-slate-900 p-3 text-sm text-white" />
+        <p className="mt-2 text-xs text-slate-400">Your reason is shared with moderators. You can report this comment once.</p>
+      </Modal>
     </section>
   )
 }
