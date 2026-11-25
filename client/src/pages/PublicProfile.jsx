@@ -51,7 +51,7 @@ export default function PublicProfile() {
   const isLoading = loading || loadedUsername !== username
 
   return (
-    <div className="mx-auto w-full max-w-[1440px] px-6 pb-16 pt-12 sm:px-10 lg:px-20 lg:pt-14">
+    <div className="product-page mx-auto w-full max-w-[1440px] px-6 pb-16 pt-12 sm:px-10 lg:px-20 lg:pt-14">
       {isLoading ? (
         <Card className="p-6">
           <Loader label="Loading player profile…" />

@@ -1,61 +1,66 @@
-import { useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/useAuth'
+import './taxonomy.css'
 
-const adminSections = [
-  ['Dashboard', '/admin'],
-  ['Users', '/admin/users'],
+const mainSections = [
   ['Moderation', '/admin/moderation'],
-  ['Reports', '/admin/reports'],
-  ['Evaluations', '/admin/evaluations'],
+  ['Users', '/admin/users'],
   ['Catalog', '/admin/catalog'],
-  ['Wishlists & Purchases', '/admin/signals'],
-  ['Analytics', '/admin/analytics'],
-  ['Audit Logs', '/admin/audit'],
+  ['Categories', '/admin/categories'],
 ]
 
-const linkClass = ({ isActive }) => `block rounded-lg px-2 py-1.5 text-[13px] transition-colors hover:bg-[#1e293b] hover:text-teal-300 ${isActive ? 'font-semibold text-teal-300' : 'text-slate-400'}`
+const otherSections = [
+  ['Overview', '/admin/overview'],
+  ['Reports', '/admin/reports'],
+  ['Evaluations', '/admin/evaluations'],
+  ['Wishlists & purchases', '/admin/signals'],
+  ['Analytics', '/admin/analytics'],
+  ['Audit logs', '/admin/audit'],
+]
 
 export default function AdminLayout() {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
   const { pathname } = useLocation()
-  const [menuOpen, setMenuOpen] = useState(false)
-  const current = adminSections.find(([, path]) => path === pathname)?.[0] || 'Dashboard'
+  const activeOther = otherSections.some(([, path]) => path === pathname)
   const handleLogout = () => { logout(); navigate('/') }
 
-  return <div className="mx-auto grid w-full max-w-[1440px] gap-8 px-6 pb-20 pt-8 sm:px-10 lg:grid-cols-[224px_1fr] lg:pb-12">
-    <aside className="hidden self-start rounded-2xl border border-[#1e293b] bg-[#0f172a] p-5 lg:block">
-      <Link to="/admin" className="font-display text-lg font-bold text-teal-300">DON&apos;T WHALE</Link>
-      <p className="mt-3 text-[11px] font-bold text-slate-400">ADMIN CONSOLE</p>
-      <nav aria-label="Admin sections" className="mt-3 flex flex-col gap-1">
-        {adminSections.map(([label, path]) => <NavLink key={path} to={path} end={path === '/admin'} className={linkClass}>{label}</NavLink>)}
-      </nav>
-      <p className="mt-4 text-xs text-slate-400">{user?.username} • {user?.role}</p>
-      <Link to="/home" className="mt-4 block text-xs text-teal-300 hover:text-teal-200">Back to my space</Link>
-    </aside>
-
-    <div className="min-w-0">
-      <div className="flex flex-wrap items-center gap-6 text-xs text-slate-400">
-        <Link to="/admin" className="font-display font-bold text-teal-300 lg:hidden">DON&apos;T WHALE</Link>
-        <span className="font-semibold text-teal-300">ADMIN / {current.toUpperCase()}</span>
-        <Link to="/notifications" className="hidden hover:text-teal-300 sm:inline">Notifications</Link>
-        <span className="hidden font-semibold uppercase text-amber-400 sm:inline">{user?.role}</span>
-        <button type="button" onClick={handleLogout} className="ml-auto min-h-10 text-slate-400 hover:text-teal-300">Log out</button>
+  return <div className="taxonomy-shell admin-shell">
+    <aside className="taxonomy-sidebar">
+      <div className="taxonomy-brand">
+        <Link to="/home">don’t whale</Link>
+        <span>Spend thoughtfully. Play fully.</span>
       </div>
-      <Outlet />
-    </div>
-
-    {menuOpen && <div className="fixed inset-0 z-50 bg-slate-950/80 lg:hidden" onClick={() => setMenuOpen(false)}>
-      <nav aria-label="More admin sections" className="absolute inset-x-4 bottom-16 rounded-2xl border border-[#1e293b] bg-[#0f172a] p-4" onClick={(event) => event.stopPropagation()}>
-        {adminSections.map(([label, path]) => <NavLink key={path} to={path} end={path === '/admin'} onClick={() => setMenuOpen(false)} className={linkClass}>{label}</NavLink>)}
+      <nav aria-label="Main navigation" className="taxonomy-main-nav">
+        <Link to="/home">Discover</Link>
+        <Link to="/expenses">My spending</Link>
+        <Link to="/wishlist">Wishlist</Link>
+        <Link to="/posts">My posts</Link>
+        <span className="taxonomy-nav-label">Community</span>
+        <Link to="/posts">Games</Link>
+        <Link to="/posts">Categories</Link>
+        <Link to="/home">Following</Link>
+        <span className="taxonomy-nav-label">Workspace</span>
+        <Link className="is-active" to="/admin" aria-current="page">Admin console</Link>
       </nav>
-    </div>}
-    <nav aria-label="Admin mobile navigation" className="fixed inset-x-0 bottom-0 z-50 flex justify-around border-t border-[#1e293b] bg-[#020617] px-4 pb-[env(safe-area-inset-bottom)] text-xs lg:hidden">
-      <NavLink to="/admin" end className={(state) => `${linkClass(state)} flex min-h-12 items-center`}>Dashboard</NavLink>
-      <NavLink to="/admin/reports" className={(state) => `${linkClass(state)} flex min-h-12 items-center`}>Reports</NavLink>
-      <NavLink to="/admin/users" className={(state) => `${linkClass(state)} flex min-h-12 items-center`}>Users</NavLink>
-      <button type="button" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)} className="min-h-12 px-2 text-slate-400">More</button>
-    </nav>
+      <div className="taxonomy-account">
+        <span className="taxonomy-avatar" aria-hidden="true">{(user?.username || 'A').slice(0, 2).toUpperCase()}</span>
+        <span><strong>{user?.username || 'Admin'}</strong><small>{user?.role || 'Admin'}</small></span>
+        <button type="button" onClick={handleLogout} aria-label="Log out">Log out</button>
+      </div>
+    </aside>
+    <main className="taxonomy-main">
+      <div className="taxonomy-content admin-content">
+        <header className="taxonomy-heading"><h1>Admin console</h1><p>Review the community and manage the catalog.</p></header>
+        <nav className="taxonomy-tabs" aria-label="Admin console sections">
+          {mainSections.map(([label, path]) => <NavLink key={path} to={path} className={({ isActive }) => isActive ? 'is-active' : ''}>{label}</NavLink>)}
+          <details className={activeOther ? 'admin-more is-active' : 'admin-more'}>
+            <summary>More</summary>
+            <div className="admin-more-menu">{otherSections.map(([label, path]) => <NavLink key={path} to={path} className={({ isActive }) => isActive ? 'is-active' : ''}>{label}</NavLink>)}</div>
+          </details>
+        </nav>
+        <Outlet />
+      </div>
+    </main>
   </div>
 }

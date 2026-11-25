@@ -95,6 +95,7 @@ export default function Posts() {
     category_id: '',
     q: '',
     sort: 'newest',
+    type: '',
   })
   const [searchInput, setSearchInput] = useState('')
   const [page, setPage] = useState(1)
@@ -117,6 +118,13 @@ export default function Posts() {
   const [deleting, setDeleting] = useState(false)
   const [likingId, setLikingId] = useState(null)
   const [openCommentsPostId, setOpenCommentsPostId] = useState(null)
+  const [budgetSummary, setBudgetSummary] = useState(null)
+
+  useEffect(() => {
+    let active = true
+    api.get('/budget/current').then((response) => { if (active) setBudgetSummary(response.data.data) }).catch(() => {})
+    return () => { active = false }
+  }, [])
 
   const selectedGame = useMemo(
     () => games.find((game) => game.title.toLocaleLowerCase() === form.game_name.trim().toLocaleLowerCase()),
@@ -350,17 +358,16 @@ export default function Posts() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[1440px] px-6 pb-16 pt-12 sm:px-10 lg:px-20 lg:pt-14">
-      <header className="mb-8">
+    <div className="product-page product-discover mx-auto w-full max-w-[1440px] px-6 pb-16 pt-12 sm:px-10 lg:px-20 lg:pt-14">
+      <header className="product-page-header mb-8">
         <div>
-          <h1 className="text-[32px] font-bold text-white sm:text-[40px]"><span className="md:hidden">Ask the community</span><span className="hidden md:inline">Good advice travels.</span></h1>
-          <p className="mt-2 hidden text-slate-400 md:block">
-            Real players helping each other make better calls.
-          </p>
+          <h1>Discover</h1>
+          <p>Advice from players who have actually bought it.</p>
         </div>
+        <Button as={Link} to="/posts/new" className="product-primary-action">+ New post</Button>
       </header>
 
-      <div className="mb-8 grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-[360px_190px_180px_auto]">
+      <div className="product-filters mb-8 grid items-end gap-4 rounded-2xl border border-slate-700/60 bg-slate-900/40 p-5 sm:grid-cols-2 lg:grid-cols-[minmax(240px,1.4fr)_minmax(150px,.8fr)_minmax(140px,.7fr)_auto] lg:p-6">
         <form onSubmit={handleSearch} className="flex gap-2">
           <Input
             label="Search"
@@ -380,9 +387,13 @@ export default function Posts() {
           <option value="popular">Most liked</option>
         </Select>
         <div className="flex flex-wrap gap-2">
-          <Button as={Link} to="/posts/new" className="min-h-[72px]">Create post</Button>
+          <Button as={Link} to="/posts/new">Create post</Button>
           <Button as={Link} to="/evaluations/new" variant="secondary">Evaluation</Button>
         </div>
+      </div>
+
+      <div className="product-post-tabs" role="group" aria-label="Post type">
+        {[['', 'All posts'], ['discussion', 'Discussions'], ['evaluation', 'Evaluations']].map(([value, label]) => <button key={label} type="button" className={filters.type === value ? 'is-active' : ''} onClick={() => { setLoading(true); setPage(1); setFilters((current) => ({ ...current, type: value })) }}>{label}</button>)}
       </div>
 
       {optionsError && (
@@ -391,8 +402,9 @@ export default function Posts() {
         </p>
       )}
 
-      <div className="grid items-start gap-8 lg:grid-cols-[1.65fr_1fr]">
+      <div className="product-discover-grid grid items-start gap-8 lg:grid-cols-[1.65fr_1fr]">
       <div>
+      <div className="product-section-heading"><h2>Recent conversations</h2><span>Sort: {filters.sort === 'popular' ? 'Most helpful' : 'Newest'}</span></div>
       {listError ? (
         <EmptyState title="Posts unavailable" description={listError} />
       ) : loading ? (
@@ -405,13 +417,15 @@ export default function Posts() {
           onAction={openCreateModal}
         />
       ) : (
-        <div className="space-y-3">
+        <div className="product-post-list space-y-3">
           {posts.map((post) => {
             const isOwner = user?.id === post.user_id
             return (
-              <Card key={post.id} className="p-4 sm:p-5">
+              <Card key={post.id} className="product-post-card p-4 sm:p-5">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                  <span className="product-game-tile" aria-hidden="true">{(post.game_title || post.title).split(/\s+/).map((word) => word[0]).slice(0, 2).join('').toUpperCase()}</span>
                   <div className="min-w-0">
+                    <p className="product-game-name">{post.game_title || post.category_name || 'Community'}</p>
                     <div className="flex flex-wrap items-center gap-2">
                       <h2 className="break-words text-lg font-semibold text-white"><Link to={`/posts/${post.id}`} className="hover:text-teal-300">{post.title}</Link></h2>
                       <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-xs text-slate-300 backdrop-blur-md">
@@ -437,7 +451,7 @@ export default function Posts() {
                       by {post.author_username} · {timeAgo(post.created_at)}
                       {post.game_title ? ` · ${post.game_title}` : ''}
                       {post.item_name ? ` · ${post.item_name}` : ''}
-                      {post.price != null ? ` · $${Number(post.price).toFixed(2)}` : ''}
+                      {post.price != null ? ` · ₱${Number(post.price).toFixed(2)}` : ''}
                     </p>
                     <p className="mt-3 line-clamp-3 whitespace-pre-wrap text-sm leading-6 text-slate-300">
                       {post.body}
@@ -505,14 +519,15 @@ export default function Posts() {
         </div>
       )}
       </div>
-      <Card as="aside" className="hidden p-6 lg:block">
-        <h2 className="text-xl font-bold text-white">Popular topics</h2>
-        <div className="mt-4 flex flex-col gap-3 text-sm text-teal-300">
-          <button type="button" onClick={() => { setSearchInput('sales'); setPage(1); setFilters((current) => ({ ...current, q: 'sales' })) }} className="w-fit text-left hover:text-teal-200">Seasonal sales</button>
-          <button type="button" onClick={() => { setSearchInput('backlog'); setPage(1); setFilters((current) => ({ ...current, q: 'backlog' })) }} className="w-fit text-left hover:text-teal-200">Backlog tips</button>
-          <button type="button" onClick={() => { setSearchInput('subscription'); setPage(1); setFilters((current) => ({ ...current, q: 'subscription' })) }} className="w-fit text-left hover:text-teal-200">Subscriptions</button>
-        </div>
-      </Card>
+      <aside className="product-discover-rail">
+        <section><h2>Your month at a glance</h2><p>{new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' }).format(new Date())}</p>
+          <div className="product-progress"><span style={{ width: `${Math.min(100, Math.max(0, Number(budgetSummary?.percentUsed) || 0))}%` }} /></div>
+          <div className="product-budget-line"><strong>₱{Number(budgetSummary?.spent || 0).toLocaleString('en-PH')} spent</strong><span>{budgetSummary?.budget == null ? 'No budget set' : `of ₱${Number(budgetSummary.budget).toLocaleString('en-PH')} budget`}</span></div>
+        </section>
+        <section><h2>Before you buy</h2><h3>The 48-hour pause</h3><p>Save the item today. If you still want it in two days, compare it with your budget.</p><Link to="/wishlist" className="product-rail-button">Open wishlist</Link></section>
+        <section><h2>Explore the community</h2><p>Read another player’s experience before deciding what to buy.</p><Link to="/evaluations/new" className="product-rail-button">Write an evaluation</Link></section>
+        <p className="product-rail-quote">Small purchases add up. Your future self gets a vote.</p>
+      </aside>
       </div>
 
       <Pagination

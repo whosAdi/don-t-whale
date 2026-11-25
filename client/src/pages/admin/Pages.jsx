@@ -39,12 +39,12 @@ function useAction(refresh) {
   return { run, busy }
 }
 
-function Page({ title, description, children }) {
-  return <>
-    <h1 className="mt-8 text-[32px] font-bold text-white sm:text-[40px]">{title}</h1>
-    <p className="mt-3 text-slate-400">{description}</p>
-    <div className="mt-6">{children}</div>
-  </>
+function Page({ title, description, lead, children }) {
+  return <section className="admin-page">
+    {lead}
+    <header className="admin-page-heading"><h2>{title}</h2>{description && <p>{description}</p>}</header>
+    <div className="admin-page-body">{children}</div>
+  </section>
 }
 
 function State({ data, error, children }) {
@@ -54,7 +54,7 @@ function State({ data, error, children }) {
 }
 
 function Table({ headers, rows, empty = 'No records found.' }) {
-  return <Card className="overflow-x-auto p-5">
+  return <Card className="admin-table overflow-x-auto p-5">
     {rows.length ? <table className="w-full min-w-[560px] text-left text-sm">
       <thead><tr>{headers.map((header) => <th key={header} className="pb-4 pr-5 text-[11px] font-bold uppercase text-slate-400">{header}</th>)}</tr></thead>
       <tbody>{rows.map((row, index) => <tr key={row.key ?? index} className="border-t border-[#1e293b]">{row.cells.map((cell, cellIndex) => <td key={cellIndex} className="py-3 pr-5 align-top text-slate-200">{cell}</td>)}</tr>)}</tbody>
@@ -104,7 +104,12 @@ export function ModerationPage() {
     if (!window.confirm(`${value ? 'Apply' : 'Remove'} ${flag.replace('is_', '')} for ${tab.slice(0, -1)} #${item.id}?`)) return
     await run(() => api.patch(`/admin/moderation/${tab}/${item.id}`, { [flag]: value, reason }), 'Content updated.')
   }
-  return <Page title="Community moderation" description="Keep conversations helpful and safe.">
+  return <Page title="Review queue" description="Keep conversations helpful and safe." lead={<div className="admin-queue-summary">
+      <div><strong>{data?.posts?.length ?? '—'}</strong><span>Posts</span></div>
+      <div><strong>{data?.posts?.filter((item) => item.is_hidden).length ?? '—'}</strong><span>Hidden posts</span></div>
+      <div><strong>{data?.comments?.length ?? '—'}</strong><span>Comments</span></div>
+      <div><strong>{data?.comments?.filter((item) => item.is_hidden).length ?? '—'}</strong><span>Hidden comments</span></div>
+    </div>}>
     <div className="mb-6 flex flex-wrap items-end gap-6">
       {['posts', 'comments'].map((name) => <button type="button" key={name} onClick={() => setTab(name)} className={`min-h-11 text-sm capitalize ${tab === name ? 'font-semibold text-teal-300' : 'text-slate-400'}`}>{name}</button>)}
       <div className="w-full max-w-sm"><Input label="Search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Title or author" /></div>

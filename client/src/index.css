@@ -12,9 +12,9 @@
 :root {
   color-scheme: dark;
   --bg-base: #020617;
-  --bg-card: #0f172a;
+  --bg-card: #0e1a2e;
   --bg-elevated: #1e293b;
-  --border-default: #1e293b;
+  --border-default: #26354b;
   --text-primary: #f8fafc;
   --text-secondary: #94a3b8;
   --teal-primary: #14b8a6;
@@ -32,6 +32,7 @@
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
   }
+  .app-frame { background: radial-gradient(ellipse 65% 500px at 88% 0%, rgb(20 184 166 / .065), transparent 72%), var(--bg-base); }
   h1, h2, h3, h4 { font-family: var(--font-display); letter-spacing: -0.025em; }
   ::selection { background: rgb(45 212 191 / 0.28); color: #f8fafc; }
   select option { background: var(--bg-card); color: var(--text-primary); }
@@ -49,6 +50,20 @@
 @utility glass-in { animation: fade-in 180ms ease-out; }
 @utility toast-in { animation: fade-in 180ms ease-out; }
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+.landing-art-backdrop { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.landing-art-grid { position: absolute; inset: -3%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 10px; opacity: .55; filter: saturate(.7); transform: rotate(-2deg) scale(1.05); }
+.landing-art-grid img { display: block; width: 100%; height: 100%; object-fit: cover; background: var(--bg-card); }
+.landing-art-backdrop::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(2 6 23 / .94), rgb(2 6 23 / .78) 46%, rgb(2 6 23 / .55)), linear-gradient(180deg, rgb(2 6 23 / .35), rgb(2 6 23 / .78)); }
+.landing-enter { animation: landing-enter 600ms cubic-bezier(.2, .7, .2, 1) both; }
+.landing-delay-1 { animation-delay: 80ms; }
+.landing-delay-2 { animation-delay: 160ms; }
+.landing-delay-3 { animation-delay: 240ms; }
+.landing-delay-4 { animation-delay: 320ms; }
+@keyframes landing-enter {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
 @media (prefers-reduced-motion: reduce) {
+  .landing-enter { animation: none; }
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }

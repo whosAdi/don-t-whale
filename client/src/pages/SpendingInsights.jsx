@@ -47,7 +47,7 @@ export default function SpendingInsights() {
     URL.revokeObjectURL(url)
   }
 
-  return <div className="mx-auto w-full max-w-[1440px] px-6 pb-16 pt-12 sm:px-10 lg:px-20 lg:pt-14">
+  return <div className="product-page mx-auto w-full max-w-[1440px] px-6 pb-16 pt-12 sm:px-10 lg:px-20 lg:pt-14">
     <h1 className="text-[32px] font-bold text-white sm:text-[40px]">Spending insights.</h1>
     <p className="mt-3 text-slate-400">See patterns at your own pace.</p>
     <div className="mt-8 flex flex-wrap items-end gap-4">

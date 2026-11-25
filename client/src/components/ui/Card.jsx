@@ -1,7 +1,7 @@
 export default function Card({ as: Component = 'div', className = '', children, ...props }) {
   return (
     <Component
-      className={`glass glass-hover rounded-2xl ${className}`}
+      className={`glass rounded-2xl ${className}`}
       {...props}
     >
       {children}

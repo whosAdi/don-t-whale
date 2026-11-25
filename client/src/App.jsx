@@ -1,4 +1,4 @@
-import { Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes } from 'react-router-dom'
 import MainLayout from './components/layout/MainLayout'
 import AdminRoute from './routes/AdminRoute'
 import ProtectedRoute from './routes/ProtectedRoute'
@@ -14,6 +14,7 @@ import Wishlist from './pages/Wishlist'
 import Posts from './pages/Posts'
 import Dashboard from './pages/admin/Dashboard'
 import AdminLayout from './components/layout/AdminLayout'
+import Taxonomy from './pages/admin/Taxonomy'
 import { UsersPage, ModerationPage, ReportsPage, EvaluationsPage, CatalogPage, SignalsPage, AnalyticsPage, AuditPage } from './pages/admin/Pages'
 import SpendingInsights from './pages/SpendingInsights'
 import PurchaseHistory from './pages/PurchaseHistory'
@@ -89,12 +90,14 @@ export default function App() {
         <Route path="/reports" element={<ProtectedRoute><SpendingInsights /></ProtectedRoute>} />
         <Route path="/notifications" element={<ProtectedRoute><Notifications /></ProtectedRoute>} />
         <Route path="/admin" element={<AdminRoute><AdminLayout /></AdminRoute>}>
-          <Route index element={<Dashboard />} />
+          <Route index element={<Navigate to="moderation" replace />} />
+          <Route path="overview" element={<Dashboard />} />
           <Route path="users" element={<UsersPage />} />
           <Route path="moderation" element={<ModerationPage />} />
           <Route path="reports" element={<ReportsPage />} />
           <Route path="evaluations" element={<EvaluationsPage />} />
           <Route path="catalog" element={<CatalogPage />} />
+          <Route path="categories" element={<Taxonomy />} />
           <Route path="signals" element={<SignalsPage />} />
           <Route path="analytics" element={<AnalyticsPage />} />
           <Route path="audit" element={<AuditPage />} />

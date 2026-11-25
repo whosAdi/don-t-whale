@@ -1,10 +1,16 @@
 import { Outlet, useLocation } from 'react-router-dom'
 import Navbar from './Navbar'
+import ProductSidebar from './ProductSidebar'
+import './taxonomy.css'
 
 export default function MainLayout() {
-  const isAdmin = useLocation().pathname.startsWith('/admin')
+  const pathname = useLocation().pathname
+  const isAdmin = pathname.startsWith('/admin')
+  const isProduct = ['/home', '/posts', '/expenses', '/wishlist', '/budget', '/reports', '/history', '/notifications', '/profile', '/users', '/evaluations'].some((route) => pathname === route || pathname.startsWith(`${route}/`))
+  const isAuth = pathname === '/login' || pathname === '/register'
+  if (isProduct) return <div className="taxonomy-shell product-shell"><ProductSidebar /><main className="taxonomy-main product-main"><Outlet /></main></div>
   return (
-    <div className="flex min-h-screen flex-col bg-[#020617] pb-12 text-slate-100 xl:pb-0">
+    <div className={`app-frame flex min-h-screen flex-col text-slate-100 ${isAuth ? 'auth-shell' : ''} ${isAdmin ? '' : 'pb-12 xl:pb-0'}`}>
       {!isAdmin && <Navbar />}
       <main className="flex flex-1 flex-col">
         <Outlet />

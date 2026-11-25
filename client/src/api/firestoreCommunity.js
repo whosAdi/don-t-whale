@@ -63,6 +63,7 @@ export async function listPosts(params = {}) {
   const search = String(params.q || '').toLowerCase()
   const rows = posts.filter((post) =>
     (!params.category_id || sameId(post.category_id, params.category_id)) &&
+    (!params.type || post.type === params.type) &&
     (!search || String(post.title).toLowerCase().includes(search) || String(post.body).toLowerCase().includes(search))
   ).map((post) => decoratePost(post, user.id, data))
   rows.sort((left, right) => Number(Boolean(right.is_pinned)) - Number(Boolean(left.is_pinned)) ||

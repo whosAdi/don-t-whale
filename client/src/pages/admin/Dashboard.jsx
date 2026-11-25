@@ -17,9 +17,8 @@ export default function Dashboard() {
   }, [])
   useEffect(() => { loadStats() }, [loadStats])
 
-  return <>
-    <h1 className="mt-8 text-[32px] font-bold text-white sm:text-[40px]">Platform overview</h1>
-    <p className="mt-3 text-slate-400">A clear pulse on spending, participation, and moderation.</p>
+  return <section className="admin-page admin-overview">
+    <header className="admin-page-heading"><h2>Platform overview</h2><p>A clear pulse on spending, participation, and moderation.</p></header>
     {loading ? <Card className="mt-8 p-6"><Loader label="Loading dashboard stats…" /></Card> : error ? <Card className="mt-8 p-6">
       <h2 className="text-lg font-semibold text-white">Dashboard unavailable</h2>
       <p role="alert" className="mt-2 text-sm text-rose-300">{error}</p>
@@ -37,7 +36,7 @@ export default function Dashboard() {
       </div>
       <Card className="mt-6 p-6"><h2 className="text-lg font-bold text-white">Needs attention</h2><p className="mt-4 text-sm text-amber-400">{stats.pendingReports} pending {Number(stats.pendingReports) === 1 ? 'report' : 'reports'}</p></Card>
     </>}
-  </>
+  </section>
 }
 
 function Stat({ label, value }) {

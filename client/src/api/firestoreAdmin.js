@@ -80,6 +80,19 @@ export async function adminRead(name) {
     ])
     return { games: games.sort(byName), items: items.sort(byName), categories: categories.sort(byName), platforms: platforms.sort(byName) }
   }
+  if (name === 'taxonomy') {
+    const [categories, platforms, posts, expenses] = await Promise.all([
+      all('categories'), all('platforms'), all('posts'), all('expenses'),
+    ])
+    return {
+      categories: categories.filter((category) => category.type === 'post').sort(byName).map((category) => ({
+        ...category, count: posts.filter((post) => sameId(post.category_id, category.id)).length,
+      })),
+      platforms: platforms.sort(byName).map((platform) => ({
+        ...platform, count: expenses.filter((expense) => sameId(expense.platform_id, platform.id)).length,
+      })),
+    }
+  }
   if (name === 'signals') {
     const [wishlists, purchases, expenses, games] = await Promise.all([
       all('wishlists'), all('purchases'), all('expenses'), all('games'),
