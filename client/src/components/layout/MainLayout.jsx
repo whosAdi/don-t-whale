@@ -10,7 +10,7 @@ export default function MainLayout() {
   const isAuth = pathname === '/login' || pathname === '/register'
   if (isProduct) return <div className="taxonomy-shell product-shell"><ProductSidebar /><main className="taxonomy-main product-main"><Outlet /></main></div>
   return (
-    <div className={`app-frame flex min-h-screen flex-col text-slate-100 ${isAuth ? 'auth-shell' : ''} ${isAdmin ? '' : 'pb-12 xl:pb-0'}`}>
+    <div className={`app-frame flex min-h-screen flex-col text-slate-100 ${isAuth ? 'auth-shell' : ''} ${pathname === '/' ? 'landing-shell' : ''}`}>
       {!isAdmin && <Navbar />}
       <main className="flex flex-1 flex-col">
         <Outlet />

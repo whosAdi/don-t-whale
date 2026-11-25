@@ -222,10 +222,45 @@
 .product-wishlist-card button { min-height: 34px; padding: 4px 10px; border-radius: 6px; background: #f3f1e9; color: #2d6b67; font-size: 11px; }
 .product-wishlist-card button:hover { background: #e2efec; }
 .product-wishlist > .space-y-8 > section > h2 { margin: 0 0 15px; font: 500 20px 'Space Grotesk', sans-serif; }
-.landing-page { background: #f3f1e9; color: #1b292d; }
-.landing-page .landing-art-backdrop { display: none; }
+@media (min-width: 768px) { .landing-shell { height: 100dvh; min-height: 0; overflow: hidden; } .landing-shell main { min-height: 0; } }
+.landing-page { min-height: 0; background: #f3f1e9; color: #1b292d; }
+.landing-desktop { max-width: 1680px; height: 100%; min-height: 0; grid-template-rows: auto auto; align-content: center; gap: 34px; padding: 0 clamp(32px, 4vw, 64px) 20px; }
+.site-nav--landing { border-color: #416065; background: #172b31; }
+.site-nav--landing nav { max-width: 1680px; padding-inline: clamp(32px, 4vw, 64px); }
+.site-nav--landing a.text-slate-50 { color: #fffefa; }
+.site-nav--landing a.text-slate-300 { color: #bbd0cd; }
+.site-nav--landing a.text-slate-300:hover { color: #fffefa; }
+.site-nav--landing a.bg-teal-400\/10, .site-nav--landing a.hover\:bg-white\/5:hover { background: #2f5054; color: #fffefa; }
+.site-nav--landing a.bg-teal-500 { border-radius: 7px; background: #fffefa; color: #172b31; }
+.site-nav--landing a.bg-teal-500:hover { background: #e2efec; }
+.site-nav--landing nav a:not(.font-display) { font-size: 15px; }
+.landing-hero { display: grid; min-height: 0; grid-template-columns: minmax(0, 1.18fr) minmax(390px, .82fr); align-items: center; gap: 54px; }
+.landing-hero-copy { min-width: 0; }
+.landing-hero-copy > p:first-child { font-size: 14px; }
+.landing-hero-copy > p:nth-of-type(2) { max-width: 560px; color: #455752; font-size: 20px; line-height: 1.5; }
+.landing-hero-copy a { font-size: 16px; }
+.landing-hero-art { position: relative; height: clamp(360px, 54vh, 520px); isolation: isolate; }
+.landing-hero-art::before { content: ''; position: absolute; inset: 45px 14px 15px 18px; z-index: -1; border-radius: 50%; background: #e2efec; }
+.landing-game { position: absolute; overflow: hidden; margin: 0; border: 6px solid #fffefa; border-radius: 13px; background: #416065; box-shadow: 0 18px 32px rgb(23 43 49 / .16); }
+.landing-game::after { content: ''; position: absolute; inset: 45% 0 0; background: linear-gradient(transparent, rgb(23 43 49 / .72)); pointer-events: none; }
+.landing-game img { width: 100%; height: 100%; object-fit: cover; }
+.landing-game figcaption { position: absolute; right: 14px; bottom: 13px; left: 14px; z-index: 1; color: #fffefa; font: 700 13px/1.2 'DM Sans', sans-serif; letter-spacing: .04em; }
+.landing-game-1 { top: 72px; left: 0; z-index: 2; width: 73%; height: 55%; transform: rotate(-5deg); }
+.landing-game-2 { top: 9px; right: 0; z-index: 1; width: 58%; height: 42%; transform: rotate(7deg); }
+.landing-game-3 { right: 4px; bottom: 17px; z-index: 3; width: 63%; height: 45%; transform: rotate(5deg); }
+@media (max-width: 1100px) { .landing-hero { grid-template-columns: minmax(0, 1fr) minmax(300px, .75fr); gap: 25px; } .landing-hero-art { height: clamp(300px, 48vh, 420px); } }
+.landing-how { display: grid; grid-template-columns: 250px minmax(0, 1fr); align-items: stretch; gap: 20px; padding-top: 16px; border-top: 1px solid #d8ded7; }
+.landing-how h2 { font: 600 22px/1.2 'Space Grotesk', sans-serif; }
+.landing-how > div:first-child p { margin-top: 9px; color: #455752; font-size: 14px; line-height: 1.45; }
+.landing-steps { gap: 8px; }
+.landing-step-card { min-height: 126px; padding: 14px 16px; border-radius: 7px !important; }
+.landing-step-number { font: 700 12px/1 'IBM Plex Mono', monospace; }
+.landing-step-card h3 { margin-top: 8px; font-size: 17px; }
+.landing-step-card > p:last-child { margin-top: 7px; color: #455752; font-size: 14px; line-height: 1.4; }
+@media (max-width: 1100px) { .landing-how { grid-template-columns: 190px minmax(0, 1fr); gap: 12px; } }
+@media (min-width: 768px) and (max-height: 700px) { .landing-hero h1 { font-size: clamp(39px, 4vw, 56px); } .landing-hero-copy > p:first-child { margin-bottom: 12px; } .landing-hero-copy > p:nth-of-type(2) { margin-top: 14px; font-size: 17px; line-height: 1.4; } .landing-hero-copy > div { margin-top: 18px; } .landing-hero-art { height: min(37vh, 300px); } .landing-desktop { gap: 18px; padding-bottom: 12px; } .landing-how { padding-top: 10px; } .landing-step-card { min-height: 108px; padding: 10px 12px; } .landing-step-card h3 { font-size: 15px; } .landing-step-card > p:last-child { font-size: 12px; } }
 .landing-page h1, .landing-page h2, .landing-page h3, .landing-page .text-white, .landing-page .text-slate-50 { color: #1b292d; }
-.landing-page .text-slate-200, .landing-page .text-slate-300, .landing-page .text-slate-400 { color: #657370; }
+.landing-page .text-slate-200, .landing-page .text-slate-300, .landing-page .text-slate-400 { color: #455752; }
 .landing-page .glass { background: #fffefa; border-color: #d8ded7; }
 .landing-page .text-teal-300, .landing-page .text-teal-200 { color: #2d6b67; }
 .landing-page .bg-teal-400\/10 { background: #e2efec; border-color: #d8ded7; }
@@ -285,3 +320,13 @@
 .auth-shell main .glass:first-child { background: #e2efec; }
 .auth-shell input { border-color: #d8ded7; background: #fffefa; color: #1b292d; }
 .auth-shell button.bg-\[\#14b8a6\] { background: #172b31; color: #fffefa; }
+.auth-page > h1 { animation: auth-rise .55s cubic-bezier(.2,.7,.2,1) both; }
+.auth-page > p { animation: auth-rise .55s .08s cubic-bezier(.2,.7,.2,1) both; }
+.auth-story { animation: auth-rise .7s .12s cubic-bezier(.2,.7,.2,1) both; }
+.auth-form-card { animation: auth-rise .7s .22s cubic-bezier(.2,.7,.2,1) both; }
+.auth-submit { animation: auth-rise .55s .42s cubic-bezier(.2,.7,.2,1) both; box-shadow: 0 4px 0 #0d2228; transition: transform .18s ease, box-shadow .18s ease, background-color .18s ease; }
+.auth-submit:not(:disabled):hover { transform: translateY(-3px); box-shadow: 0 7px 0 #0d2228; }
+.auth-submit:not(:disabled):active { transform: translateY(2px); box-shadow: 0 2px 0 #0d2228; }
+.auth-submit:disabled { box-shadow: none; }
+@keyframes auth-rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .auth-page > h1, .auth-page > p, .auth-story, .auth-form-card, .auth-submit { animation: none; } .auth-submit { transition: none; } }

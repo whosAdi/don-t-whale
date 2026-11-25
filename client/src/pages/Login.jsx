@@ -45,15 +45,15 @@ export default function Login() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[1440px] px-6 pb-16 pt-12 sm:px-10 lg:px-20 lg:pt-14">
+    <div className="auth-page mx-auto w-full max-w-[1440px] px-6 pb-16 pt-12 sm:px-10 lg:px-20 lg:pt-14">
       <h1 className="text-[32px] font-bold text-white sm:text-[40px]">Welcome back.</h1>
       <p className="mt-2 text-slate-400">Pick up where you left off and play smarter.</p>
       <div className="mt-10 grid items-stretch gap-8 lg:grid-cols-[1.1fr_0.9fr]">
-      <Card as="section" className="hidden min-h-[440px] border-teal-400/15 bg-teal-400/[0.04] p-10 lg:flex lg:flex-col lg:justify-between">
+      <Card as="section" className="auth-story hidden min-h-[440px] border-teal-400/15 bg-teal-400/[0.04] p-10 lg:flex lg:flex-col lg:justify-between">
         <div><p className="text-sm font-semibold text-teal-300">Your space</p><h2 className="mt-5 max-w-md text-4xl font-bold leading-tight text-white">Make room for what you love.</h2><p className="mt-5 max-w-md text-base leading-7 text-slate-300">Your budget, purchases, and community are ready when you are.</p></div>
         <div className="grid grid-cols-3 gap-4 border-t border-slate-700/60 pt-6 text-sm text-slate-300"><span>Track purchases</span><span>Plan your budget</span><span>Ask players</span></div>
       </Card>
-      <Card as="section" className="w-full max-w-[520px] p-6 sm:p-8">
+      <Card as="section" className="auth-form-card w-full max-w-[520px] p-6 sm:p-8">
         <h2 className="text-xl font-bold text-white">Log in to your account</h2>
         <p className="mt-2 text-sm text-slate-400">Your next good decision starts here.</p>
         {notice && (
@@ -90,7 +90,7 @@ export default function Login() {
             onChange={handleChange}
             required
           />
-          <Button type="submit" disabled={busy} className="mt-2 min-h-[52px] w-full">
+          <Button type="submit" disabled={busy} className="auth-submit mt-2 min-h-[52px] w-full">
             {busy ? 'Logging in…' : 'Log in'}
           </Button>
         </form>
