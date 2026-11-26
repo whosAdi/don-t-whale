@@ -10,6 +10,7 @@ import {
 import { collection, doc, getDoc, getDocs, onSnapshot, writeBatch } from 'firebase/firestore'
 import { firebaseAuth, firestore } from '../api/firebase'
 import AuthContext from './authContext'
+import { accountStatusMessage } from '../utils/accountStatus'
 
 const safeUser = (account) => ({
     id: account.id,
@@ -30,6 +31,7 @@ function authError(error) {
     }
     const message = messages[error?.code] || error?.message || 'Unable to complete the request.'
     const wrapped = new Error(message)
+    wrapped.code = error?.code
     wrapped.response = { data: { message } }
     return wrapped
 }
@@ -38,6 +40,7 @@ export function AuthProvider({ children }) {
     const [user, setUser] = useState(null)
     const [loading, setLoading] = useState(() => Boolean(firebaseAuth && firestore))
     const creatingRef = useRef(false)
+    const loggingInRef = useRef(false)
     const watchRef = useRef(null)
 
     useEffect(() => {
@@ -50,7 +53,7 @@ export function AuthProvider({ children }) {
             stopAccount = onSnapshot(doc(firestore, 'users', current.uid), (snapshot) => {
                 const account = snapshot.data()
                 if (!account || account.status !== 'active') {
-                    sessionStorage.setItem('auth_notice', account ? `Your account is ${account.status}.` : 'Account profile is unavailable.')
+                    sessionStorage.setItem('auth_notice', accountStatusMessage(account?.status))
                     setUser(null)
                     signOut(firebaseAuth)
                 } else {
@@ -70,25 +73,33 @@ export function AuthProvider({ children }) {
                 setLoading(false)
                 return
             }
-            if (!creatingRef.current) watchRef.current(current)
+            if (!creatingRef.current && !loggingInRef.current) watchRef.current(current)
         })
         return () => { stopAuth(); if (stopAccount) stopAccount(); watchRef.current = null }
     }, [])
 
     const login = async (email, password) => {
+        loggingInRef.current = true
+        let credential
         try {
-            const credential = await signInWithEmailAndPassword(firebaseAuth, email, password)
+            credential = await signInWithEmailAndPassword(firebaseAuth, email, password)
             const snapshot = await getDoc(doc(firestore, 'users', credential.user.uid))
             const account = snapshot.data()
             if (!account || account.status !== 'active') {
                 await signOut(firebaseAuth)
-                throw new Error(account ? `Your account is ${account.status}.` : 'Account profile is unavailable.')
+                const denial = new Error(accountStatusMessage(account?.status))
+                denial.code = account?.status === 'banned' ? 'account/banned' : 'account/unavailable'
+                throw denial
             }
             const result = safeUser(account)
             setUser(result)
+            watchRef.current?.(credential.user)
             return result
         } catch (error) {
+            if (credential && firebaseAuth.currentUser) await signOut(firebaseAuth).catch(() => {})
             throw authError(error)
+        } finally {
+            loggingInRef.current = false
         }
     }
 

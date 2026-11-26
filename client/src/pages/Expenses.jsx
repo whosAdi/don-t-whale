@@ -9,6 +9,7 @@ import Loader from '../components/ui/Loader'
 import Modal from '../components/ui/Modal'
 import Select from '../components/ui/Select'
 import { useToast } from '../context/useToast'
+import { ratingFromRegret, regretFromRating } from '../utils/rating'
 
 const expenseTypes = [
   ['game', 'Game'],
@@ -254,7 +255,7 @@ export default function Expenses() {
       <h2 className="product-month-heading">{new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' }).format(new Date(`${filters.month}-01T00:00:00`))}</h2>
       <section className="product-spending-summary" aria-label="Monthly spending summary">
         <div className="product-spending-total"><span>Spent this month</span><strong>₱{formatAmount(totals.amount)}</strong><p>{budgetSummary?.remaining == null ? 'Set a monthly budget to track what is left.' : `₱${formatAmount(Math.max(0, budgetSummary.remaining))} left of your ₱${formatAmount(budgetSummary.budget)} budget`}</p><div className="product-progress"><span style={{ width: `${Math.min(100, Math.max(0, Number(budgetSummary?.percentUsed) || 0))}%` }} /></div></div>
-        <div className="product-spending-pattern"><span>Your pattern</span><p><strong>{totals.count}</strong> purchases</p><p><strong>{expenses.filter((expense) => expense.regret_rating != null).length ? (expenses.reduce((sum, expense) => sum + (Number(expense.regret_rating) || 0), 0) / expenses.filter((expense) => expense.regret_rating != null).length).toFixed(1) : '—'} / 5</strong> avg. regret</p></div>
+        <div className="product-spending-pattern"><span>Your pattern</span><p><strong>{totals.count}</strong> purchases</p><p><strong>{expenses.filter((expense) => expense.regret_rating != null).length ? (expenses.reduce((sum, expense) => sum + Number(ratingFromRegret(expense.regret_rating) || 0), 0) / expenses.filter((expense) => expense.regret_rating != null).length).toFixed(1) : '—'} / 5</strong> avg. rating</p></div>
       </section>
 
       <div className="product-filters product-spending-filters mb-8 grid items-end gap-4 rounded-2xl border border-slate-700/60 bg-slate-900/40 p-5 sm:grid-cols-2 lg:grid-cols-[minmax(180px,1fr)_minmax(180px,1fr)_auto] lg:p-6">
@@ -280,11 +281,7 @@ export default function Expenses() {
           onChange={updateFilter}
           maxLength={150}
           placeholder="All games or type a game"
-          list="expense-game-filter-options"
           />
-          <datalist id="expense-game-filter-options">
-            {games.map((game) => <option key={game.id} value={game.title} />)}
-          </datalist>
         </div>
         <Select
           label="Platform"
@@ -353,7 +350,7 @@ export default function Expenses() {
                   )}
                   <div className="mt-3 flex flex-wrap gap-2 text-xs text-slate-400">
                     <span className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 backdrop-blur-md">
-                      Regret: {expense.regret_rating == null ? 'Not rated' : `${expense.regret_rating}/5`}
+                      Rating: {expense.regret_rating == null ? 'Not rated' : `${ratingFromRegret(expense.regret_rating)}/5`}
                     </span>
                     <span className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 backdrop-blur-md">
                       {expense.still_playing ? 'Still playing' : 'Not playing'}
@@ -455,12 +452,8 @@ export default function Expenses() {
             value={form.game_name}
             onChange={handleFormChange}
             maxLength={150}
-            placeholder="Type a game or choose a suggestion"
-            list="expense-game-options"
+            placeholder="Type a game"
             />
-            <datalist id="expense-game-options">
-              {games.map((game) => <option key={game.id} value={game.title} />)}
-            </datalist>
           </div>
           <Select
             label="Platform (optional)"
@@ -474,10 +467,10 @@ export default function Expenses() {
             ))}
           </Select>
           <Select
-            label="Regret rating (optional)"
+            label="Rating (optional)"
             name="regret_rating"
-            value={form.regret_rating}
-            onChange={handleFormChange}
+            value={ratingFromRegret(form.regret_rating)}
+            onChange={(event) => handleFormChange({ target: { name: 'regret_rating', value: regretFromRating(event.target.value) ?? '' } })}
           >
             <option value="">Not rated</option>
             {[1, 2, 3, 4, 5].map((rating) => (

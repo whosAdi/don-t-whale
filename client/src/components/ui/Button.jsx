@@ -23,6 +23,7 @@ export default function Button({
 
   return (
     <Component
+      data-ui-button={variant in variants ? variant : 'primary'}
       type={isNativeButton ? type : undefined}
       disabled={isNativeButton ? disabled : undefined}
       aria-disabled={isDisabledLink ? true : undefined}

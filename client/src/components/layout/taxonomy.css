@@ -26,12 +26,17 @@
 .taxonomy-nav-label + a, .taxonomy-nav-label ~ a:not(.is-active) { font-size: 14px; }
 .taxonomy-account { display: flex; align-items: center; gap: 11px; margin: auto 12px 0; padding-top: 24px; border-top: 1px solid #416065; }
 .taxonomy-avatar { display: grid; flex: none; width: 35px; height: 35px; place-items: center; border-radius: 50%; background: #d5a24a; color: #172b31; font-size: 12px; font-weight: 700; }
+.taxonomy-mobile-profile { display: none; }
 .taxonomy-account strong, .taxonomy-account small { display: block; line-height: 1.3; }
 .taxonomy-account strong { color: var(--tax-paper); font-size: 13px; font-weight: 600; }
 .taxonomy-account small { color: #afcac4; font-size: 11px; text-transform: capitalize; }
 .taxonomy-account button { margin-left: auto; color: #afcac4; font-size: 11px; }
 .taxonomy-account button:hover { color: white; }
 .taxonomy-main { min-width: 0; }
+.admin-topbar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; padding: 14px 44px; border-bottom: 1px solid #d9ded9; background: #fffefa; color: #455b59; font-size: 13px; }
+.admin-topbar nav, .admin-topbar > div { display: flex; align-items: center; gap: 12px; }
+.admin-topbar a { color: #16746d; font-weight: 600; }
+@media (max-width: 640px) { .admin-topbar { padding: 12px 20px; } }
 .taxonomy-content { max-width: 1240px; margin: 0 auto; padding: 28px 44px 70px; }
 .taxonomy-heading h1 { margin: 0; font: 700 32px/1.2 'Space Grotesk', sans-serif; }
 .taxonomy-heading p { margin-top: 8px; color: var(--tax-muted); font-size: 14px; }
@@ -113,11 +118,12 @@
 .admin-table td button { color: #2d6b67; font-size: 12px; font-weight: 600; }
 .admin-table td button:hover { text-decoration: underline; }
 @media (max-width: 900px) { .taxonomy-shell { grid-template-columns: 190px minmax(0, 1fr); } .taxonomy-content { padding-inline: 28px; } .taxonomy-panels { grid-template-columns: 1fr; } .taxonomy-panel { min-height: 360px; } }
-@media (max-width: 640px) { .taxonomy-shell { display: block; } .taxonomy-sidebar { min-height: 0; padding: 15px 20px; } .taxonomy-brand { margin: 0; padding: 0; border: 0; } .taxonomy-brand a { font-size: 23px; } .taxonomy-main-nav { flex-direction: row; flex-wrap: wrap; gap: 4px; margin-top: 15px; } .taxonomy-main-nav a { min-height: 38px; padding: 0 11px; font-size: 12px; } .taxonomy-main-nav a:not(.is-active), .taxonomy-nav-label, .taxonomy-account { display: none; } .taxonomy-content { padding: 24px 20px 50px; } .taxonomy-tabs { margin-top: 32px; } .taxonomy-content > h2 { margin-top: 34px; } .taxonomy-panel { padding: 20px; } }
+@media (max-width: 640px) { .taxonomy-shell { display: block; } .taxonomy-sidebar { position: relative; min-height: 0; padding: 15px 20px; } .taxonomy-brand { margin: 0; padding: 0; border: 0; } .taxonomy-brand a { font-size: 23px; } .taxonomy-mobile-profile { position: absolute; top: 15px; right: 20px; display: block; } .taxonomy-main-nav { flex-direction: row; flex-wrap: wrap; gap: 4px; margin-top: 15px; } .taxonomy-main-nav a { min-height: 38px; padding: 0 11px; font-size: 12px; } .taxonomy-main-nav a:not(.is-active), .taxonomy-nav-label, .taxonomy-account { display: none; } .taxonomy-content { padding: 24px 20px 50px; } .taxonomy-tabs { margin-top: 32px; } .taxonomy-content > h2 { margin-top: 34px; } .taxonomy-panel { padding: 20px; } }
 
 /* The player workspace uses the same foundations as the Figma product screens. */
 .product-shell { grid-template-columns: 242px minmax(0, 1fr); color: #1b292d; }
 .product-shell .product-sidebar { position: sticky; top: 0; height: 100vh; }
+@media (max-width: 640px) { .product-shell .product-sidebar { position: relative; height: auto; } }
 .product-main { min-width: 0; }
 .product-page { position: relative; max-width: none !important; min-height: 100vh; padding: 28px 44px 70px !important; font-family: 'DM Sans', sans-serif; color: #1b292d; }
 .product-page h1, .product-page h2, .product-page h3 { color: #1b292d; }
@@ -320,6 +326,15 @@
 .auth-shell main .glass:first-child { background: #e2efec; }
 .auth-shell input { border-color: #d8ded7; background: #fffefa; color: #1b292d; }
 .auth-shell button.bg-\[\#14b8a6\] { background: #172b31; color: #fffefa; }
+/* Keep button variants readable when light-page text utilities are remapped. */
+:is(.product-page, .admin-content, .auth-shell) [data-ui-button='primary'] { background: #172b31; color: #fffefa; }
+:is(.product-page, .admin-content, .auth-shell) [data-ui-button='primary']:hover { background: #2f5054; color: #fffefa; }
+:is(.product-page, .admin-content, .auth-shell) [data-ui-button='secondary'] { border-color: #d8ded7; background: #fffefa; color: #1b292d; }
+:is(.product-page, .admin-content, .auth-shell) [data-ui-button='secondary']:hover { border-color: #a9bbb5; background: #e2efec; color: #1b292d; }
+:is(.product-page, .admin-content, .auth-shell) [data-ui-button='ghost'] { background: transparent; color: #2d6b67; }
+:is(.product-page, .admin-content, .auth-shell) [data-ui-button='ghost']:hover { background: #e2efec; color: #1b292d; }
+:is(.product-page, .admin-content, .auth-shell) [data-ui-button='danger'] { border-color: #e9b9b1; background: #fff1ef; color: #a64736; }
+:is(.product-page, .admin-content, .auth-shell) [data-ui-button='danger']:hover { background: #fbe1dc; color: #8f3025; }
 .auth-page > h1 { animation: auth-rise .55s cubic-bezier(.2,.7,.2,1) both; }
 .auth-page > p { animation: auth-rise .55s .08s cubic-bezier(.2,.7,.2,1) both; }
 .auth-story { animation: auth-rise .7s .12s cubic-bezier(.2,.7,.2,1) both; }

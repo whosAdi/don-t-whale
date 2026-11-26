@@ -1,7 +1,8 @@
 import {
-  account, all, create, firestore, modify, newest, now, one, ref,
-  remove, sameId, sum, writeBatch,
+  account, all, firebaseAuth, firestore, newest, now, one, ref,
+  nextId, sameId, sum, writeBatch,
 } from './firestoreStore'
+import { platformAnalytics } from './platformAnalytics'
 
 const invalid = (message) => { throw new Error(message) }
 const byName = (left, right) => String(left.title || left.name).localeCompare(String(right.title || right.name))
@@ -12,14 +13,12 @@ async function staff(adminOnly = false) {
   return user
 }
 
-async function audit(user, action, targetType, targetId, details = {}) {
-  await create('audit_logs', {
-    admin_id: user.id, action, target_type: targetType, target_id: targetId,
-    details, created_at: now(),
-  })
+function addAudit(batch, user, action, targetType, targetId, details = {}) {
+  const id = nextId()
+  batch.set(ref('audit_logs', id), { id, admin_id: user.id, action, target_type: targetType, target_id: targetId, details, created_at: now() })
 }
 
-export async function adminRead(name) {
+export async function adminRead(name, params = {}) {
   await staff()
   if (name === 'stats') {
     const [users, posts, reports, expenses, votes] = await Promise.all([
@@ -33,14 +32,14 @@ export async function adminRead(name) {
       votes: Object.fromEntries(['buy', 'wait', 'save'].map((verdict) => [verdict, votes.filter((vote) => vote.verdict === verdict).length])),
     }
   }
-  if (name === 'users') return { users: (await all('users')).sort((a, b) => Number(b.id) - Number(a.id)).slice(0, 200) }
+  if (name === 'users') return { users: (await all('users')).sort(newest) }
   if (name === 'moderation') {
     const [posts, comments, users] = await Promise.all([all('posts'), all('comments'), all('users')])
     return {
-      posts: posts.sort(newest).slice(0, 100).map((item) => ({
+      posts: posts.sort(newest).map((item) => ({
         ...item, author: users.find((user) => sameId(user.id, item.user_id))?.username || 'Member',
       })),
-      comments: comments.sort(newest).slice(0, 100).map((item) => ({
+      comments: comments.sort(newest).map((item) => ({
         ...item, author: users.find((user) => sameId(user.id, item.user_id))?.username || 'Member',
         post_title: posts.find((post) => sameId(post.id, item.post_id))?.title || null,
       })),
@@ -50,7 +49,7 @@ export async function adminRead(name) {
     const [reports, users, posts, comments] = await Promise.all([
       all('reports'), all('users'), all('posts'), all('comments'),
     ])
-    return { reports: reports.sort(newest).slice(0, 100).map((report) => {
+    return { reports: reports.sort(newest).map((report) => {
       const target = (report.target_type === 'post' ? posts : comments)
         .find((item) => sameId(item.id, report.target_id))
       const author = users.find((user) => sameId(user.id, target?.user_id))
@@ -64,7 +63,7 @@ export async function adminRead(name) {
   }
   if (name === 'evaluations') {
     const [posts, games, votes] = await Promise.all([all('posts'), all('games'), all('votes')])
-    return { evaluations: posts.filter((post) => post.type === 'evaluation').sort(newest).slice(0, 100).map((post) => {
+    return { evaluations: posts.filter((post) => post.type === 'evaluation').sort(newest).map((post) => {
       const related = votes.filter((vote) => sameId(vote.post_id, post.id))
       return {
         ...post, item: games.find((game) => sameId(game.id, post.game_id))?.title || post.custom_game_title || post.title,
@@ -94,8 +93,8 @@ export async function adminRead(name) {
     }
   }
   if (name === 'signals') {
-    const [wishlists, purchases, expenses, games] = await Promise.all([
-      all('wishlists'), all('purchases'), all('expenses'), all('games'),
+    const [wishlists, purchases, expenses, games, users] = await Promise.all([
+      all('wishlists'), all('purchases'), all('expenses'), all('games'), all('users'),
     ])
     const groups = new Map()
     wishlists.forEach((wish) => {
@@ -107,34 +106,38 @@ export async function adminRead(name) {
       if (expense?.regret_rating != null) group.ratings.push(Number(expense.regret_rating))
       groups.set(game, group)
     })
-    return { signals: [...groups.values()].map((group) => ({
+    const signals = [...groups.values()].map((group) => ({
       game: group.game, wishlists: group.wishlists, purchases: group.purchases,
       average_regret: group.ratings.length ? sum(group.ratings.map((rating) => ({ rating })), 'rating') / group.ratings.length : null,
-    })).sort((a, b) => b.wishlists - a.wishlists) }
+    })).sort((a, b) => b.wishlists - a.wishlists)
+    return {
+      signals,
+      mostWishlisted: signals.filter((item) => item.wishlists > 0).slice(0, 5),
+      wishlists: wishlists.sort(newest).map((wish) => ({ ...wish,
+        username: users.find((user) => sameId(user.id, wish.user_id))?.username || 'Former member',
+        game: games.find((game) => sameId(game.id, wish.game_id))?.title || wish.custom_game_title || wish.title,
+      })),
+      purchases: purchases.sort(newest).map((purchase) => {
+        const wish = wishlists.find((item) => sameId(item.id, purchase.wishlist_id))
+        return { ...purchase,
+          username: users.find((user) => sameId(user.id, purchase.user_id))?.username || 'Former member',
+          game: games.find((game) => sameId(game.id, wish?.game_id))?.title || wish?.custom_game_title || wish?.title || 'Unknown item',
+          amount: expenses.find((expense) => sameId(expense.id, purchase.expense_id))?.amount ?? null,
+        }
+      }),
+    }
   }
   if (name === 'analytics') {
+    const { start = '', end = '' } = params
+    if (start && !/^\d{4}-\d{2}-\d{2}$/.test(start) || end && !/^\d{4}-\d{2}-\d{2}$/.test(end) || start && end && start > end) invalid('Choose a valid date range')
     const [users, posts, games, expenses] = await Promise.all([
       all('users'), all('posts'), all('games'), all('expenses'),
     ])
-    const months = new Map()
-    users.forEach((user) => {
-      const month = String(user.created_at || '').slice(0, 7)
-      months.set(month, (months.get(month) || 0) + 1)
-    })
-    const discussed = new Map()
-    posts.forEach((post) => {
-      const title = games.find((game) => sameId(game.id, post.game_id))?.title || post.custom_game_title
-      if (title) discussed.set(title, (discussed.get(title) || 0) + 1)
-    })
-    return {
-      growth: [...months].map(([month, total]) => ({ month, total })).sort((a, b) => a.month.localeCompare(b.month)).slice(-12),
-      games: [...discussed].map(([title, count]) => ({ title, posts: count })).sort((a, b) => b.posts - a.posts).slice(0, 10),
-      spending: sum(expenses, 'amount'),
-    }
+    return platformAnalytics({ users, posts, games, expenses, start, end })
   }
   if (name === 'audit') {
     const [entries, users] = await Promise.all([all('audit_logs'), all('users')])
-    return { entries: entries.sort(newest).slice(0, 200).map((item) => ({
+    return { entries: entries.sort(newest).map((item) => ({
       ...item, admin_name: users.find((user) => sameId(user.id, item.admin_id))?.username || null,
     })) }
   }
@@ -154,9 +157,20 @@ export async function updateUser(id, body) {
   const batch = writeBatch(firestore)
   batch.update(ref('users', id), fields)
   if (fields.status !== undefined) batch.update(ref('public_profiles', id), { status: fields.status })
+  addAudit(batch, actor, 'user.update', 'user', target.id, fields)
   await batch.commit()
-  await audit(actor, 'user.update', 'user', target.id, fields)
   return { user: { ...target, ...fields } }
+}
+
+export async function deleteUserAccount(id) {
+  await staff(true)
+  const token = await firebaseAuth.currentUser.getIdToken()
+  const response = await fetch(`/api/admin/account-deletion/${encodeURIComponent(id)}`, {
+    method: 'DELETE', headers: { Authorization: `Bearer ${token}` },
+  })
+  const result = await response.json().catch(() => ({}))
+  if (!response.ok) invalid(result.message || 'Unable to delete this account')
+  return { id }
 }
 
 export async function moderate(type, id, body) {
@@ -169,9 +183,23 @@ export async function moderate(type, id, body) {
     .map((key) => [key, body[key] ? 1 : 0]))
   if (!Object.keys(fields).length) invalid('Provide moderation flags')
   if (fields.is_hidden && !String(body.reason || '').trim()) invalid('A reason is required to hide content')
-  await modify(type, id, fields)
-  await audit(actor, 'content.moderate', type, target.id, { ...fields, reason: body.reason || null })
+  const batch = writeBatch(firestore)
+  batch.update(ref(type, id), fields)
+  addAudit(batch, actor, 'content.moderate', type, target.id, { ...fields, reason: body.reason || null })
+  await batch.commit()
   return null
+}
+
+export async function deleteModeratedContent(type, id, reason) {
+  const actor = await staff()
+  if (!['posts', 'comments'].includes(type) || !String(reason || '').trim()) invalid('Content and reason are required')
+  const target = await one(type, id)
+  if (!target) invalid('Content not found')
+  const batch = writeBatch(firestore)
+  batch.delete(ref(type, id))
+  addAudit(batch, actor, 'content.delete', type, target.id, { reason: reason.trim() })
+  await batch.commit()
+  return { id: target.id }
 }
 
 export async function reviewReport(id, body) {
@@ -182,10 +210,14 @@ export async function reviewReport(id, body) {
   if (body.action === 'ban' && actor.role !== 'admin') invalid('Admin role required to ban users')
   const targetType = report.target_type === 'post' ? 'posts' : 'comments'
   const target = await one(targetType, report.target_id)
+  if (!target && ['hide', 'warn', 'ban'].includes(body.action)) invalid('Reported content no longer exists')
   const batch = writeBatch(firestore)
   batch.update(ref('reports', report.id), { status: body.action === 'dismiss' ? 'dismissed' : 'resolved', reviewed_by: actor.id })
   if (body.action === 'hide' && target) batch.update(ref(targetType, target.id), { is_hidden: 1 })
   if (body.action === 'ban' && target) {
+    if (sameId(target.user_id, actor.id)) invalid('You cannot ban your own account')
+    const author = await one('users', target.user_id)
+    if (author?.role === 'admin') invalid('Admin accounts cannot be banned through reports')
     batch.update(ref('users', target.user_id), { status: 'banned' })
     batch.update(ref('public_profiles', target.user_id), { status: 'banned' })
   }
@@ -197,8 +229,8 @@ export async function reviewReport(id, body) {
       is_read: 0, created_at: now(),
     })
   }
+  addAudit(batch, actor, `report.${body.action}`, 'report', report.id, { note: body.note, target_type: report.target_type, target_id: report.target_id })
   await batch.commit()
-  await audit(actor, `report.${body.action}`, 'report', report.id, { note: body.note, target_type: report.target_type, target_id: report.target_id })
   return null
 }
 
@@ -215,8 +247,10 @@ export async function deleteEvaluationVote(postId, voteId, reason) {
   if (!String(reason || '').trim()) invalid('Vote and reason are required')
   const vote = await one('votes', voteId)
   if (!vote || !sameId(vote.post_id, postId)) invalid('Vote not found')
-  await remove('votes', voteId)
-  await audit(actor, 'evaluation.vote.remove', 'vote', vote.id, { ...vote, reason })
+  const batch = writeBatch(firestore)
+  batch.delete(ref('votes', voteId))
+  addAudit(batch, actor, 'evaluation.vote.remove', 'vote', vote.id, { ...vote, reason })
+  await batch.commit()
   return null
 }
 
@@ -232,16 +266,35 @@ const references = {
   categories: [['posts', 'category_id']], platforms: [['expenses', 'platform_id']],
 }
 
+export async function uploadCatalogImage(file) {
+  await staff(true)
+  if (!(file instanceof File)) invalid('Choose an image')
+  const form = new FormData()
+  form.append('image', file)
+  const token = await firebaseAuth.currentUser.getIdToken()
+  const response = await fetch('/api/admin/catalog-images', { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: form })
+  const result = await response.json().catch(() => ({}))
+  if (!response.ok) invalid(result.message || 'Unable to upload image')
+  return result.data
+}
+
 export async function saveCatalog(type, id, body) {
   const actor = await staff(true)
   if (!catalogTables.includes(type)) invalid('Invalid catalog type')
   const values = Object.fromEntries(fields[type].filter((field) => body[field] !== undefined).map((field) => [field,
     field === 'price' ? Number(body[field]) : body[field],
   ]))
+  if (!Object.keys(values).length) invalid('Provide at least one catalog field')
   if (type === 'items' && values.game_id != null && !(await one('games', values.game_id))) invalid('Game not found')
-  const row = id ? await modify(type, id, values) : await create(type, { ...values, ...(type === 'games' ? { created_at: now() } : {}) })
-  await audit(actor, id ? 'catalog.update' : 'catalog.create', type, row.id, values)
-  return { id: row.id }
+  const current = id ? await one(type, id) : null
+  if (id && !current) invalid('Catalog entry not found')
+  const rowId = current?.id ?? nextId()
+  const batch = writeBatch(firestore)
+  if (id) batch.update(ref(type, rowId), values)
+  else batch.set(ref(type, rowId), { id: rowId, ...values, ...(type === 'games' ? { created_at: now() } : {}) })
+  addAudit(batch, actor, id ? 'catalog.update' : 'catalog.create', type, rowId, { ...values, ...(values.image_url ? { image_url: '[image updated]' } : {}) })
+  await batch.commit()
+  return { id: rowId }
 }
 
 export async function deleteCatalog(type, id) {
@@ -252,7 +305,9 @@ export async function deleteCatalog(type, id) {
   for (const [table, field] of references[type]) {
     if ((await all(table)).some((item) => sameId(item[field], id))) invalid(`This entry is used by ${table}`)
   }
-  await remove(type, id)
-  await audit(actor, 'catalog.delete', type, target.id)
+  const batch = writeBatch(firestore)
+  batch.delete(ref(type, id))
+  addAudit(batch, actor, 'catalog.delete', type, target.id)
+  await batch.commit()
   return null
 }

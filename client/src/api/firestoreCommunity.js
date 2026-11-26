@@ -2,6 +2,7 @@ import {
   account, all, create, matching, modify, newest, now, one, ref,
   remove, sameId, setDoc, writeBatch, firestore,
 } from './firestoreStore'
+import { notifyReply, notifyVote } from './firestoreNotices'
 
 const invalid = (message) => { throw new Error(message) }
 const byName = (left, right) => String(left.name || left.title).localeCompare(String(right.name || right.title))
@@ -66,7 +67,10 @@ export async function listPosts(params = {}) {
     (!params.type || post.type === params.type) &&
     (!search || String(post.title).toLowerCase().includes(search) || String(post.body).toLowerCase().includes(search))
   ).map((post) => decoratePost(post, user.id, data))
-  rows.sort((left, right) => Number(Boolean(right.is_pinned)) - Number(Boolean(left.is_pinned)) ||
+  rows.sort((left, right) => (params.sort === 'trending' ? 0 : Number(Boolean(right.is_pinned)) - Number(Boolean(left.is_pinned))) ||
+    (params.sort === 'trending' ?
+      (right.vote_buy_count + right.vote_wait_count + right.vote_save_count) * 2 + right.like_count + right.comment_count -
+      ((left.vote_buy_count + left.vote_wait_count + left.vote_save_count) * 2 + left.like_count + left.comment_count) : 0) ||
     (params.sort === 'popular' ? right.like_count - left.like_count : 0) || newest(left, right))
   const limit = Math.min(Math.max(Number(params.limit) || 10, 1), 50)
   const total = rows.length
@@ -166,6 +170,7 @@ export async function votePost(id, body) {
   else {
     const voteId = `${post.id}:${user.id}`
     await setDoc(ref('votes', voteId), { id: voteId, post_id: post.id, user_id: user.id, verdict: body.verdict, reason, created_at: now() })
+    await notifyVote(post)
   }
   const current = await matching('votes', 'post_id', post.id)
   const breakdown = { buy: 0, wait: 0, save: 0, total: current.length }
@@ -209,6 +214,7 @@ export async function saveComment(postId, commentId, body) {
   const saved = comment
     ? await modify('comments', commentId, { body: text })
     : await create('comments', { post_id: post.id, user_id: user.id, parent_id: body.parent_id ?? null, body: text, is_hidden: 0, created_at: now() })
+  if (!comment) await notifyReply(saved, post)
   const data = await listComments(postId)
   return { comment: data.comments.find((item) => sameId(item.id, saved.id)) }
 }

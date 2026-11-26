@@ -118,7 +118,7 @@ router.post(
         body('regret_rating')
             .optional({ nullable: true })
             .isInt({ min: 1, max: 5 })
-            .withMessage('Regret rating must be between 1 and 5')
+            .withMessage('Rating must be between 1 and 5')
             .toInt(),
     ],
     validate,
@@ -126,7 +126,7 @@ router.post(
 );
 router.patch('/:id/check-in', [
     idRule(),
-    body('regret_rating').exists().withMessage('Regret rating is required').bail().custom((value) => value === null || Number.isInteger(value) && value >= 1 && value <= 5).withMessage('Regret rating must be 1–5 or null'),
+    body('regret_rating').exists().withMessage('Rating is required').bail().custom((value) => value === null || Number.isInteger(value) && value >= 1 && value <= 5).withMessage('Rating must be 1–5 or null'),
     body('still_playing').isBoolean({ strict: true }).withMessage('Still playing must be true or false'),
 ], validate, wishlistController.updateCheckIn);
 

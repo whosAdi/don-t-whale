@@ -1,5 +1,7 @@
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/useAuth'
+import NotificationBell from './NotificationBell'
+import Avatar from '../ui/Avatar'
 
 const navLink = ({ isActive }) => `inline-flex min-h-10 items-center whitespace-nowrap rounded-lg px-3 text-sm font-medium transition-colors hover:bg-white/5 hover:text-white ${isActive ? 'bg-teal-400/10 font-semibold text-teal-200' : 'text-slate-300'}`
 
@@ -24,10 +26,11 @@ export default function Navbar() {
           {user && <NavLink to="/budget" className={navLink}>Budget</NavLink>}
           {isModerator && <NavLink to="/admin" className={navLink}>Admin</NavLink>}
         </div>
+        {!loading && user && <NotificationBell userId={user.id} />}
+        {!loading && user && <Link to={`/users/${encodeURIComponent(user.username)}`} aria-label="My profile" className="ml-auto md:hidden"><Avatar src={user.avatar} name={user.username} /></Link>}
         <div className="ml-auto hidden items-center gap-3 md:flex">
           {!loading && (user ? <>
-            <NavLink to="/notifications" className={navLink}>Notifications</NavLink>
-            <Link to={`/users/${encodeURIComponent(user.username)}`} className="inline-flex min-h-10 items-center rounded-lg border border-slate-700/70 px-3 text-sm font-medium text-slate-200 hover:border-teal-400/40 hover:text-teal-300">{user.username}</Link>
+            <Link to={`/users/${encodeURIComponent(user.username)}`} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-slate-700/70 px-2 pr-3 text-sm font-medium text-slate-200 hover:border-teal-400/40 hover:text-teal-300"><Avatar src={user.avatar} name={user.username} size="size-7" />{user.username}</Link>
             <button type="button" onClick={handleLogout} className="min-h-11 px-2 text-sm text-slate-400 hover:text-teal-300">Log out</button>
           </> : <>
             <Link to="/login" className="text-sm text-slate-300 hover:text-teal-300">Log in</Link>

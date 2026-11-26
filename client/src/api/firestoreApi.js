@@ -8,13 +8,15 @@ import {
   saveComment, savePost, toggleLike, votePost,
 } from './firestoreCommunity'
 import {
-  changeOwnPassword, markNoticeRead, notifications, ownProfile, publicProfile,
+  changeOwnPassword, markNoticeRead, notifications, ownProfile, publicProfile, publicProfileActivity,
   submitReport, updateOwnAvatar, updateOwnProfile,
 } from './firestorePeople'
 import {
-  adminRead, deleteCatalog, deleteEvaluationVote, evaluationVotes, moderate,
-  reviewReport, saveCatalog, updateUser,
+  adminRead, deleteCatalog, deleteEvaluationVote, deleteModeratedContent, deleteUserAccount, evaluationVotes, moderate,
+  reviewReport, saveCatalog, updateUser, uploadCatalogImage,
 } from './firestoreAdmin'
+import { spendingReport } from './firestoreReports'
+import { notificationSummary } from './firestoreNotices'
 
 function route(path) {
   return path.split('?')[0].split('/').filter(Boolean).map(decodeURIComponent)
@@ -64,6 +66,7 @@ async function dispatch(method, path, body, options) {
   }
   if (root === 'profile') {
     if (method === 'get' && first === 'me') return ownProfile()
+    if (method === 'get' && first && second === 'activity') return publicProfileActivity(first)
     if (method === 'get' && first) return publicProfile(first)
     if (method === 'patch' && first === 'me' && !second) return updateOwnProfile(body)
     if (method === 'post' && first === 'me' && second === 'avatar') return updateOwnAvatar(body)
@@ -73,18 +76,25 @@ async function dispatch(method, path, body, options) {
     }
   }
   if (root === 'notifications') {
+    if (method === 'get' && first === 'summary') return notificationSummary()
     if (method === 'get' && !first) return notifications()
     if (method === 'patch' && second === 'read') return markNoticeRead(first)
   }
-  if (root === 'reports' && method === 'post') return submitReport(body)
+  if (root === 'reports') {
+    if (method === 'get' && first === 'spending') return spendingReport(params)
+    if (method === 'post' && !first) return submitReport(body)
+  }
   if (root === 'admin') {
-    if (method === 'get' && !second) return adminRead(first)
+    if (method === 'get' && !second) return adminRead(first, params)
     if (method === 'patch' && first === 'users') return updateUser(second, body)
+    if (method === 'delete' && first === 'users') return deleteUserAccount(second)
     if (method === 'patch' && first === 'moderation') return moderate(second, third, body)
+    if (method === 'delete' && first === 'moderation') return deleteModeratedContent(second, third, options?.data?.reason)
     if (method === 'patch' && first === 'reports') return reviewReport(second, body)
     if (method === 'get' && first === 'evaluations' && third === 'votes') return evaluationVotes(second)
     if (method === 'delete' && first === 'evaluations' && third === 'votes') return deleteEvaluationVote(second, fourth, options?.data?.reason)
     if (first === 'catalog') {
+      if (method === 'post' && second === 'image') return uploadCatalogImage(body)
       if (method === 'post') return saveCatalog(second, null, body)
       if (method === 'patch') return saveCatalog(second, third, body)
       if (method === 'delete') return deleteCatalog(second, third)

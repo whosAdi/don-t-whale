@@ -12,6 +12,8 @@ export default function Home() {
   const [summary, setSummary] = useState(null)
   const [expenses, setExpenses] = useState([])
   const [wishlist, setWishlist] = useState(null)
+  const [highlights, setHighlights] = useState([])
+  const [trending, setTrending] = useState([])
 
   useEffect(() => {
     let active = true
@@ -21,11 +23,16 @@ export default function Home() {
       api.get('/budget/current'),
       api.get('/expenses', { params: { month } }),
       api.get('/wishlist'),
-    ]).then(([budgetResult, expenseResult, wishlistResult]) => {
+      api.get('/posts', { params: { type: 'evaluation', sort: 'trending', limit: 3 } }),
+    ]).then(([budgetResult, expenseResult, wishlistResult, postsResult]) => {
       if (!active) return
       if (budgetResult.status === 'fulfilled') setSummary(budgetResult.value.data.data)
       if (expenseResult.status === 'fulfilled') setExpenses(expenseResult.value.data.data.expenses || [])
-      if (wishlistResult.status === 'fulfilled') setWishlist(wishlistResult.value.data.data.totals)
+      if (wishlistResult.status === 'fulfilled') {
+        setWishlist(wishlistResult.value.data.data.totals)
+        setHighlights(wishlistResult.value.data.data.items.filter((item) => item.status === 'wishlist').slice(0, 3))
+      }
+      if (postsResult.status === 'fulfilled') setTrending(postsResult.value.data.data.posts || [])
     })
     return () => { active = false }
   }, [])
@@ -65,6 +72,8 @@ export default function Home() {
             </Card>) : <Card className="p-4 text-sm text-slate-400">Your recent purchases will appear here.</Card>}
           </div>
         </section>
+        <WishlistHighlights items={highlights} />
+        <TrendingEvaluations posts={trending} />
         <Card className="p-[18px]">
           <h2 className="text-lg font-bold text-white">Ask before you buy</h2>
           <p className="mt-4 text-sm text-sky-400">See what the community thinks before your next purchase.</p>
@@ -81,6 +90,8 @@ export default function Home() {
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(300px,.85fr)]">
         <div className="space-y-6">
+          <WishlistHighlights items={highlights} />
+          <TrendingEvaluations posts={trending} />
           <Card as="section" className="p-7">
             <div className="flex items-start justify-between gap-4"><div><h2 className="text-xl font-bold text-slate-50">Monthly budget</h2><p className="mt-1 text-sm text-slate-400">Your room to spend this month.</p></div><Link to="/budget" className="inline-flex min-h-11 items-center whitespace-nowrap text-sm font-semibold text-teal-300 hover:text-teal-200">View budget <span aria-hidden="true" className="ml-2">↗</span></Link></div>
             <p className="mt-8 font-display text-4xl font-bold tracking-tight text-slate-50">
@@ -136,5 +147,17 @@ function Stat({ label, value, detail }) {
     <p className="text-sm font-medium text-slate-400">{label}</p>
     <p className="mt-3 font-display text-3xl font-bold tracking-tight text-slate-50">{value}</p>
     <p className="mt-2 text-xs font-medium text-teal-300">{detail}</p>
+  </Card>
+}
+
+function WishlistHighlights({ items }) {
+  return <Card as="section" className="p-6"><div className="flex items-center justify-between gap-4"><h2 className="text-lg font-bold text-white">Wishlist highlights</h2><Link to="/wishlist" className="text-sm font-semibold text-teal-300 hover:underline">View wishlist</Link></div>
+    {items.length ? <div className="mt-4 divide-y divide-slate-700/60">{items.map((item) => <div key={item.id} className="flex items-center justify-between gap-4 py-3"><div className="min-w-0"><p className="truncate font-semibold text-slate-100">{item.title}</p><p className="mt-1 text-xs capitalize text-slate-400">{item.priority || 'medium'} priority</p></div><span className="shrink-0 text-sm text-slate-200">{item.target_price == null ? 'No target' : money(item.target_price)}</span></div>)}</div> : <p className="mt-4 text-sm text-slate-400">Save a game or item to keep it in view here.</p>}
+  </Card>
+}
+
+function TrendingEvaluations({ posts }) {
+  return <Card as="section" className="p-6"><div className="flex items-center justify-between gap-4"><h2 className="text-lg font-bold text-white">Trending evaluations</h2><Link to="/posts" className="text-sm font-semibold text-teal-300 hover:underline">Explore</Link></div>
+    {posts.length ? <div className="mt-4 divide-y divide-slate-700/60">{posts.map((post) => <Link key={post.id} to={`/posts/${post.id}`} className="block py-3 hover:text-teal-300"><p className="font-semibold text-slate-100">{post.title}</p><p className="mt-1 text-xs text-slate-400">{post.game_title || post.custom_game_title || 'Community'} · {post.vote_buy_count + post.vote_wait_count + post.vote_save_count} votes</p></Link>)}</div> : <p className="mt-4 text-sm text-slate-400">Community evaluations will appear here as players weigh in.</p>}
   </Card>
 }

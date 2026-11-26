@@ -1,5 +1,6 @@
 const router = require('express').Router();
 const db = require('../../config/db');
+const logAction = require('../../utils/logAction');
 
 const reply = (res, status, message, data = null) => res.status(status).json({ success: status < 400, message, data });
 const id = (value) => Number.isSafeInteger(Number(value)) && Number(value) > 0 ? Number(value) : null;
@@ -13,8 +14,7 @@ async function transaction(req, action, targetType, targetId, run) {
     try {
         await connection.beginTransaction();
         const result = await run(connection);
-        await connection.query('INSERT INTO audit_logs (admin_id, action, target_type, target_id, details) VALUES (?, ?, ?, ?, ?)',
-            [req.user.id, action, targetType, targetId, JSON.stringify(result.details || {})]);
+        await logAction(req.user.id, action, targetType, targetId, result.details || {}, connection);
         await connection.commit();
         return result;
     } catch (error) {
