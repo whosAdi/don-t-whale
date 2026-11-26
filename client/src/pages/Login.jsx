@@ -1,24 +1,32 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import Button from '../components/ui/Button'
 import Card from '../components/ui/Card'
 import Input from '../components/ui/Input'
 import { useAuth } from '../context/useAuth'
+import { useToast } from '../context/useToast'
+import { accountStatusMessage } from '../utils/accountStatus'
 
 const homeFor = (user) =>
   ['admin', 'moderator'].includes(user?.role) ? '/admin' : '/home'
 
 export default function Login() {
   const { user, loading, login } = useAuth()
+  const { showToast } = useToast()
   const navigate = useNavigate()
   const [form, setForm] = useState({ email: '', password: '' })
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [notice] = useState(() => sessionStorage.getItem('auth_notice') || '')
+  const noticeShown = useRef(false)
 
   useEffect(() => {
     sessionStorage.removeItem('auth_notice')
-  }, [])
+    if (notice === accountStatusMessage('banned') && !noticeShown.current) {
+      noticeShown.current = true
+      showToast(notice, 'error', 0)
+    }
+  }, [notice, showToast])
 
   const handleChange = (event) =>
     setForm({ ...form, [event.target.name]: event.target.value })
@@ -31,10 +39,13 @@ export default function Login() {
       const loggedInUser = await login(form.email, form.password)
       navigate(homeFor(loggedInUser))
     } catch (err) {
-      setError(
-        err.response?.data?.message ||
-          'Unable to connect. Please check your connection and try again.'
-      )
+      const message = err.response?.data?.message ||
+        'Unable to connect. Please check your connection and try again.'
+      setError(message)
+      if (err.code === 'account/banned' && !noticeShown.current) {
+        noticeShown.current = true
+        showToast(message, 'error', 0)
+      }
     } finally {
       setBusy(false)
     }

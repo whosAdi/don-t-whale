@@ -13,12 +13,16 @@ const avatarUrl = (avatar) => {
 
 export default function PublicProfile() {
   const { user } = useAuth()
+  const viewerId = user?.id
   const { username } = useParams()
   const [profile, setProfile] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [loadedUsername, setLoadedUsername] = useState(null)
   const [avatarFailed, setAvatarFailed] = useState(false)
+  const [activities, setActivities] = useState(null)
+  const [activityError, setActivityError] = useState('')
+  const [loadedActivityUsername, setLoadedActivityUsername] = useState(null)
 
   useEffect(() => {
     let active = true
@@ -48,6 +52,19 @@ export default function PublicProfile() {
     }
   }, [username])
 
+  useEffect(() => {
+    if (!viewerId) return
+    let active = true
+    api.get(`/profile/${encodeURIComponent(username)}/activity`)
+      .then((response) => {
+        if (active) { setActivities(response.data.data.activities); setActivityError(''); setLoadedActivityUsername(username) }
+      })
+      .catch((requestError) => {
+        if (active) { setActivities([]); setActivityError(requestError.response?.data?.message || 'Unable to load activity.'); setLoadedActivityUsername(username) }
+      })
+    return () => { active = false }
+  }, [username, viewerId])
+
   const isLoading = loading || loadedUsername !== username
 
   return (
@@ -64,7 +81,7 @@ export default function PublicProfile() {
         />
       ) : (
         <>
-        <h1 className="mb-6 text-[32px] font-bold text-white md:hidden">Your profile</h1>
+        <h1 className="mb-6 text-[32px] font-bold text-white md:hidden">Player profile</h1>
         <Card className="max-w-3xl p-6">
           <div>
             <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
@@ -101,6 +118,21 @@ export default function PublicProfile() {
               </p>
             </div>
           </div>
+        </Card>
+        <Card as="section" className="mt-6 max-w-3xl p-6" aria-label="Recent activity">
+          <h2 className="text-xl font-semibold text-white">Recent activity</h2>
+          {!user ? <p className="mt-4 text-sm text-slate-400"><Link to="/login" className="text-teal-300 hover:underline">Sign in</Link> to see this player&apos;s public posts and comments.</p>
+            : !activities || loadedActivityUsername !== username ? <div className="mt-4"><Loader label="Loading activity…" /></div>
+              : activityError ? <p role="alert" className="mt-4 text-sm text-rose-300">{activityError}</p>
+                : activities.length ? <ol className="mt-4 divide-y divide-slate-700/60">{activities.map((activity) => (
+                  <li key={`${activity.type}-${activity.id}`} className="py-4 first:pt-0 last:pb-0">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-teal-300">{activity.type === 'post' ? 'Posted' : 'Commented on'}</p>
+                    <Link to={`/posts/${activity.post_id}`} className="mt-1 block font-semibold text-white hover:text-teal-300">{activity.title}</Link>
+                    {activity.text && <p className="mt-1 line-clamp-2 whitespace-pre-wrap text-sm text-slate-400">{activity.text}</p>}
+                    <p className="mt-2 text-xs text-slate-500">{new Date(String(activity.created_at).replace(' ', 'T')).toLocaleDateString()}</p>
+                  </li>
+                ))}</ol>
+                  : <p className="mt-4 text-sm text-slate-400">No public activity yet.</p>}
         </Card>
         </>
       )}

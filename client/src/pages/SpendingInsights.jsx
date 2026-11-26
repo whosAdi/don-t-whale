@@ -5,6 +5,7 @@ import Button from '../components/ui/Button'
 import Card from '../components/ui/Card'
 import Select from '../components/ui/Select'
 import Loader from '../components/ui/Loader'
+import { ratingFromRegret } from '../utils/rating'
 
 const money = (value) => `₱ ${new Intl.NumberFormat('en-PH', { maximumFractionDigits: 0 }).format(Number(value) || 0)}`
 const colors = ['#2dd4bf', '#38bdf8', '#fbbf24', '#a78bfa', '#fb7185', '#94a3b8']
@@ -48,9 +49,9 @@ export default function SpendingInsights() {
   }
   const exportCsv = () => {
     if (!report) return
-    const rows = [['Date', 'Title', 'Game', 'Category', 'Amount', 'Regret rating'],
+    const rows = [['Date', 'Title', 'Game', 'Category', 'Amount', 'Rating'],
       ...report.expenses.map((item) => [String(item.expense_date).slice(0, 10), item.title,
-        item.custom_game_title || item.game_title || '', item.type, item.amount, item.regret_rating ?? ''])]
+        item.custom_game_title || item.game_title || '', item.type, item.amount, ratingFromRegret(item.regret_rating)])]
     const csv = rows.map((row) => row.map(csvCell).join(',')).join('\r\n')
     const url = URL.createObjectURL(new Blob(['\ufeff', csv], { type: 'text/csv;charset=utf-8' }))
     const link = document.createElement('a')
@@ -76,14 +77,14 @@ export default function SpendingInsights() {
       <div className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Insight label="Spent in range" value={money(report.total)} detail={`${report.count} recorded ${report.count === 1 ? 'expense' : 'expenses'}`} />
         <Insight label="Budget vs actual" value={latest?.budget == null ? 'No budget set' : `${money(latest.amount)} / ${money(latest.budget)}`} detail={latest ? `Latest month: ${latest.month}` : 'No spending in this range'} />
-        <Insight label="Most regretted category" value={report.mostRegrettedCategory || 'Not rated yet'} detail="Highest average regret rating" />
+        <Insight label="Lowest-rated category" value={report.mostRegrettedCategory || 'Not rated yet'} detail="Lowest average rating" />
         <Insight label="Wishlist total" value={money(report.wishlistTotal)} detail="Current unpurchased items" />
       </div>
       <div className="mt-6 grid gap-6 xl:grid-cols-2">
         <Card as="section" className="p-6"><h2 className="text-xl font-bold text-white">Spending by month</h2><p className="mt-1 text-sm text-slate-400">Compare each month with its budget.</p>{report.byMonth.length ? <div className="mt-6 h-72" role="img" aria-label="Monthly spending and budget bar chart"><ResponsiveContainer width="100%" height="100%"><BarChart data={report.byMonth}><CartesianGrid stroke="#1e293b" vertical={false} /><XAxis dataKey="month" tick={chartText} axisLine={false} tickLine={false} /><YAxis tick={chartText} axisLine={false} tickLine={false} width={54} /><Tooltip contentStyle={tooltipStyle} formatter={(value) => money(value)} /><Legend /><Bar name="Actual" dataKey="amount" fill="#2dd4bf" radius={[5, 5, 0, 0]} /><Bar name="Budget" dataKey="budget" fill="#38bdf8" radius={[5, 5, 0, 0]} /></BarChart></ResponsiveContainer></div> : <Empty>No spending or budgets in this range.</Empty>}</Card>
         <Card as="section" className="p-6"><h2 className="text-xl font-bold text-white">Spending by game</h2><p className="mt-1 text-sm text-slate-400">The games that drew the most spending.</p>{report.byGame.length ? <div className="mt-6 h-72" role="img" aria-label="Spending by game bar chart"><ResponsiveContainer width="100%" height="100%"><BarChart data={report.byGame.slice(0, 6)} layout="vertical" margin={{ left: 8, right: 16 }}><CartesianGrid stroke="#1e293b" horizontal={false} /><XAxis type="number" tick={chartText} axisLine={false} tickLine={false} /><YAxis type="category" dataKey="name" tick={chartText} axisLine={false} tickLine={false} width={110} /><Tooltip contentStyle={tooltipStyle} formatter={(value) => money(value)} /><Bar dataKey="amount" name="Spent" fill="#38bdf8" radius={[0, 5, 5, 0]} /></BarChart></ResponsiveContainer></div> : <Empty>Record an expense to see game spending.</Empty>}</Card>
         <Card as="section" className="p-6"><h2 className="text-xl font-bold text-white">Spending by category</h2><p className="mt-1 text-sm text-slate-400">Categories use the expense type you selected.</p>{report.byCategory.length ? <div className="mt-6 h-72" role="img" aria-label="Spending by category pie chart"><ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={report.byCategory} dataKey="amount" nameKey="name" innerRadius={60} outerRadius={95} paddingAngle={3}>{report.byCategory.map((item, index) => <Cell key={item.name} fill={colors[index % colors.length]} />)}</Pie><Tooltip contentStyle={tooltipStyle} formatter={(value) => money(value)} /><Legend /></PieChart></ResponsiveContainer></div> : <Empty>No category spending in this range.</Empty>}</Card>
-        <Card as="section" className="p-6"><h2 className="text-xl font-bold text-white">Regret by category</h2><p className="mt-1 text-sm text-slate-400">Average rating from purchases you scored.</p><div className="mt-5 space-y-4">{report.byCategory.filter((item) => item.ratedCount).length ? report.byCategory.filter((item) => item.ratedCount).sort((a, b) => b.averageRegret - a.averageRegret).map((item) => <div key={item.name}><div className="flex justify-between gap-4 text-sm"><span>{item.name}</span><span>{item.averageRegret.toFixed(1)} / 5</span></div><div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-800"><div className="h-full rounded-full bg-amber-400" style={{ width: `${item.averageRegret / 5 * 100}%` }} /></div></div>) : <Empty>Rate a purchase to see what you regret most.</Empty>}</div></Card>
+        <Card as="section" className="p-6"><h2 className="text-xl font-bold text-white">Rating by category</h2><p className="mt-1 text-sm text-slate-400">Average rating from purchases you scored.</p><div className="mt-5 space-y-4">{report.byCategory.filter((item) => item.ratedCount).length ? report.byCategory.filter((item) => item.ratedCount).sort((a, b) => a.averageRegret - b.averageRegret).map((item) => <div key={item.name}><div className="flex justify-between gap-4 text-sm"><span>{item.name}</span><span>{ratingFromRegret(item.averageRegret).toFixed(1)} / 5</span></div><div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-800"><div className="h-full rounded-full bg-amber-400" style={{ width: `${ratingFromRegret(item.averageRegret) / 5 * 100}%` }} /></div></div>) : <Empty>Rate a purchase to see category ratings.</Empty>}</div></Card>
       </div>
     </>}
   </div>

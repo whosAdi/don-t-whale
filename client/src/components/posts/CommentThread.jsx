@@ -6,6 +6,7 @@ import ConfirmDialog from '../ui/ConfirmDialog'
 import EmptyState from '../ui/EmptyState'
 import Loader from '../ui/Loader'
 import Modal from '../ui/Modal'
+import Avatar from '../ui/Avatar'
 import { useToast } from '../../context/useToast'
 
 const dateLabel = (value) => {
@@ -48,11 +49,12 @@ function CommentNode({
     <article className={`min-w-0 ${depth > 0 ? 'ml-3 border-l border-white/10 pl-3 sm:ml-5 sm:pl-4' : ''}`}>
       <div className="rounded-xl border border-white/[0.07] bg-white/[0.025] p-3 sm:p-4">
         <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="wrap-break-word text-sm font-semibold text-slate-100">
-              {comment.author_username}
-            </p>
-            <p className="mt-0.5 text-xs text-slate-500">{dateLabel(comment.created_at)}</p>
+          <div className="flex min-w-0 items-center gap-2">
+            <Avatar src={comment.author_avatar} name={comment.author_username} size="size-7" />
+            <div className="min-w-0">
+              <p className="wrap-break-word text-sm font-semibold text-slate-100">{comment.author_username}</p>
+              <p className="mt-0.5 text-xs text-slate-500">{dateLabel(comment.created_at)}</p>
+            </div>
           </div>
           {isOwner && !isEditing && (
             <div className="flex shrink-0 gap-1">

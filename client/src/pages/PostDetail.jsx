@@ -6,6 +6,7 @@ import Button from '../components/ui/Button'
 import Card from '../components/ui/Card'
 import Loader from '../components/ui/Loader'
 import Modal from '../components/ui/Modal'
+import Avatar from '../components/ui/Avatar'
 import { useAuth } from '../context/useAuth'
 import { useToast } from '../context/useToast'
 
@@ -51,7 +52,7 @@ export default function PostDetail() {
       <Link to="/posts" className="product-back-link">← Back to Discover</Link>
       <div className="product-decision-meta"><span>{post.type}</span>{[post.game_title, post.item_name].filter(Boolean).join(' / ') || 'Community'}</div>
       <h1 className="text-[32px] font-bold text-white sm:text-[40px]">{post.title}</h1>
-      <p className="mt-3 text-sm text-slate-400">{post.author_username} · {new Date(post.created_at).toLocaleDateString()}</p>
+      <div className="mt-3 flex items-center gap-2 text-sm text-slate-400"><Link to={`/users/${encodeURIComponent(post.author_username)}`} className="inline-flex items-center gap-2 hover:text-teal-300"><Avatar src={post.author_avatar} name={post.author_username} size="size-7" />{post.author_username}</Link><span>· {new Date(post.created_at).toLocaleDateString()}</span></div>
       <div className="product-decision-grid mt-8 grid items-start gap-8 lg:grid-cols-[1.6fr_0.85fr]">
         <div className="product-decision-story">
           <h2>The short version</h2>

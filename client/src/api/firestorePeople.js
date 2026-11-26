@@ -4,6 +4,7 @@ import {
   one, ref, sameId, setDoc, writeBatch,
 } from './firestoreStore'
 import { notificationSummary } from './firestoreNotices'
+import { buildProfileActivity } from '../utils/profileActivity'
 
 const invalid = (message) => { throw new Error(message) }
 
@@ -16,6 +17,15 @@ export async function publicProfile(username) {
   const profile = profiles.find((item) => item.status === 'active' && item.username?.toLowerCase() === username.toLowerCase())
   if (!profile) invalid('User not found')
   return { user: profile }
+}
+
+export async function publicProfileActivity(username) {
+  if (!firebaseAuth?.currentUser) invalid('Sign in to see activity')
+  const { user } = await publicProfile(username)
+  const [posts, comments] = await Promise.all([
+    matching('posts', 'is_hidden', 0), matching('comments', 'is_hidden', 0),
+  ])
+  return { activities: buildProfileActivity(user.id, posts, comments) }
 }
 
 export async function updateOwnProfile(body) {

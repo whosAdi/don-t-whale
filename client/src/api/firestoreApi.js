@@ -8,7 +8,7 @@ import {
   saveComment, savePost, toggleLike, votePost,
 } from './firestoreCommunity'
 import {
-  changeOwnPassword, markNoticeRead, notifications, ownProfile, publicProfile,
+  changeOwnPassword, markNoticeRead, notifications, ownProfile, publicProfile, publicProfileActivity,
   submitReport, updateOwnAvatar, updateOwnProfile,
 } from './firestorePeople'
 import {
@@ -66,6 +66,7 @@ async function dispatch(method, path, body, options) {
   }
   if (root === 'profile') {
     if (method === 'get' && first === 'me') return ownProfile()
+    if (method === 'get' && first && second === 'activity') return publicProfileActivity(first)
     if (method === 'get' && first) return publicProfile(first)
     if (method === 'patch' && first === 'me' && !second) return updateOwnProfile(body)
     if (method === 'post' && first === 'me' && second === 'avatar') return updateOwnAvatar(body)

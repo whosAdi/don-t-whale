@@ -10,6 +10,7 @@ import DataTable from '../../components/admin/DataTable'
 import { pendingFirst } from './adminData'
 import { useAuth } from '../../context/useAuth'
 import { useToast } from '../../context/useToast'
+import { ratingFromRegret } from '../../utils/rating'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
 const dateText = (value) => value ? new Date(value).toLocaleDateString() : '—'
@@ -204,7 +205,7 @@ export function SignalsPage() {
     <State data={data} error={error}><>
       <div className="mb-5 grid gap-5 sm:grid-cols-2"><Card className="p-5"><h2 className="text-lg font-bold">Most wishlisted game</h2><p className="mt-4 text-sm text-teal-300">{signals[0] ? `${signals[0].game} · ${signals[0].wishlists} wishlists` : 'No wishlists yet'}</p></Card><Card className="p-5"><h2 className="text-lg font-bold">Purchases recorded</h2><p className="mt-4 text-sm text-slate-400">{data.purchases.length} total</p></Card></div>
       <h3 className="mb-3 text-lg font-bold">Most wishlisted games</h3>
-      <Table headers={['Game', 'Wishlists', 'Purchases', 'Avg regret']} rows={signals.map((item, index) => ({ key: index, cells: [item.game, item.wishlists, item.purchases, item.average_regret == null ? '—' : `${Number(item.average_regret).toFixed(1)} / 5`] }))} />
+      <Table headers={['Game', 'Wishlists', 'Purchases', 'Avg rating']} rows={signals.map((item, index) => ({ key: index, cells: [item.game, item.wishlists, item.purchases, item.average_regret == null ? '—' : `${ratingFromRegret(item.average_regret).toFixed(1)} / 5`] }))} />
       <div className="mb-4 mt-8 flex gap-5">{['wishlists', 'purchases'].map((name) => <button key={name} type="button" onClick={() => setTab(name)} className={tab === name ? 'font-semibold text-teal-300' : 'text-slate-400'}>{name === 'wishlists' ? 'All wishlists' : 'All purchases'}</button>)}</div>
       {tab === 'wishlists' ? <Table headers={['Member', 'Game', 'Item', 'Target price', 'Status']} rows={data.wishlists.map((item) => ({ key: item.id, cells: [item.username, item.game, item.title, item.target_price == null ? '—' : money(item.target_price), item.status] }))} /> :
         <Table headers={['Member', 'Game', 'Amount', 'Mood', 'Purchased']} rows={data.purchases.map((item) => ({ key: item.id, cells: [item.username, item.game, item.amount == null ? '—' : money(item.amount), item.mood || '—', dateText(item.purchased_at)] }))} />}

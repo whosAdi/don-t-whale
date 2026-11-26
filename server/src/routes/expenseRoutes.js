@@ -76,7 +76,7 @@ const createRules = [
     body('regret_rating')
         .optional({ nullable: true })
         .isInt({ min: 1, max: 5 })
-        .withMessage('Regret rating must be between 1 and 5')
+        .withMessage('Rating must be between 1 and 5')
         .toInt(),
     body('still_playing')
         .optional()
@@ -118,7 +118,7 @@ const updateRules = [
     body('regret_rating')
         .optional({ nullable: true })
         .isInt({ min: 1, max: 5 })
-        .withMessage('Regret rating must be between 1 and 5')
+        .withMessage('Rating must be between 1 and 5')
         .toInt(),
     body('still_playing')
         .optional()

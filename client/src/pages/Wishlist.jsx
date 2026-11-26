@@ -10,6 +10,7 @@ import Loader from '../components/ui/Loader'
 import Modal from '../components/ui/Modal'
 import Select from '../components/ui/Select'
 import { useToast } from '../context/useToast'
+import { ratingFromRegret, regretFromRating } from '../utils/rating'
 
 const priorities = [
   ['high', 'High'],
@@ -392,12 +393,8 @@ export default function Wishlist() {
             value={wishlistForm.game_name}
             onChange={updateWishlistForm}
             maxLength={150}
-            placeholder="Type a game or choose a suggestion"
-            list="wishlist-game-options"
+            placeholder="Type a game"
             />
-            <datalist id="wishlist-game-options">
-              {games.map((game) => <option key={game.id} value={game.title} />)}
-            </datalist>
           </div>
           <div>
             <Input
@@ -487,10 +484,10 @@ export default function Wishlist() {
             ))}
           </Select>
           <Select
-            label="Regret rating (optional)"
+            label="Rating (optional)"
             name="regret_rating"
-            value={purchaseForm.regret_rating}
-            onChange={(event) => setPurchaseForm((form) => ({ ...form, regret_rating: event.target.value }))}
+            value={ratingFromRegret(purchaseForm.regret_rating)}
+            onChange={(event) => setPurchaseForm((form) => ({ ...form, regret_rating: regretFromRating(event.target.value) ?? '' }))}
           >
             <option value="">Not rated</option>
             {[1, 2, 3, 4, 5].map((rating) => (

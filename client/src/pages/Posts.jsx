@@ -10,6 +10,7 @@ import Loader from '../components/ui/Loader'
 import Modal from '../components/ui/Modal'
 import Pagination from '../components/ui/Pagination'
 import Select from '../components/ui/Select'
+import Avatar from '../components/ui/Avatar'
 import CommentThread from '../components/posts/CommentThread'
 import { useAuth } from '../context/useAuth'
 import { useToast } from '../context/useToast'
@@ -447,12 +448,13 @@ export default function Posts() {
                         </span>
                       ) : null}
                     </div>
-                    <p className="mt-1 text-sm text-slate-400">
-                      by {post.author_username} · {timeAgo(post.created_at)}
-                      {post.game_title ? ` · ${post.game_title}` : ''}
-                      {post.item_name ? ` · ${post.item_name}` : ''}
-                      {post.price != null ? ` · ₱${Number(post.price).toFixed(2)}` : ''}
-                    </p>
+                    <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-400">
+                      <Link to={`/users/${encodeURIComponent(post.author_username)}`} className="inline-flex items-center gap-2 font-medium hover:text-teal-300">
+                        <Avatar src={post.author_avatar} name={post.author_username} size="size-7" />
+                        {post.author_username}
+                      </Link>
+                      <span>· {timeAgo(post.created_at)}{post.game_title ? ` · ${post.game_title}` : ''}{post.item_name ? ` · ${post.item_name}` : ''}{post.price != null ? ` · ₱${Number(post.price).toFixed(2)}` : ''}</span>
+                    </div>
                     <p className="mt-3 line-clamp-3 whitespace-pre-wrap text-sm leading-6 text-slate-300">
                       {post.body}
                     </p>
@@ -598,13 +600,9 @@ export default function Posts() {
               value={form.game_name}
               onChange={handleFormChange}
               maxLength={150}
-              placeholder="Type a game or choose a suggestion"
-              list="post-game-options"
+              placeholder="Type a game"
               required={form.type === 'evaluation'}
             />
-            <datalist id="post-game-options">
-              {games.map((game) => <option key={game.id} value={game.title} />)}
-            </datalist>
           </div>
           {form.type === 'evaluation' && (
             <div>

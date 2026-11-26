@@ -1,5 +1,6 @@
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/useAuth'
+import Avatar from '../ui/Avatar'
 
 export default function ProductSidebar() {
   const { user, logout } = useAuth()
@@ -9,6 +10,7 @@ export default function ProductSidebar() {
   const signOut = () => { logout(); navigate('/') }
   return <aside className="taxonomy-sidebar product-sidebar">
       <div className="taxonomy-brand"><Link to="/posts">don’t whale</Link><span>Spend thoughtfully. Play fully.</span></div>
+      <Link to={profile} className="taxonomy-mobile-profile" aria-label="My profile"><Avatar src={user?.avatar} name={user?.username} /></Link>
       <nav aria-label="Main navigation" className="taxonomy-main-nav">
         <NavLink to="/posts" className={active}>Discover</NavLink>
         <NavLink to="/expenses" className={active}>My spending</NavLink>
@@ -21,7 +23,7 @@ export default function ProductSidebar() {
         {['admin', 'moderator'].includes(user?.role) && <><span className="taxonomy-nav-label">Workspace</span><NavLink to="/admin" className={active}>Admin console</NavLink></>}
       </nav>
       <div className="taxonomy-account">
-        <span className="taxonomy-avatar" aria-hidden="true">{(user?.username || 'P').slice(0, 2).toUpperCase()}</span>
+        <Avatar src={user?.avatar} name={user?.username} className="taxonomy-avatar" />
         <Link to={profile}><strong>{user?.username || 'Player'}</strong><small>Player account</small></Link>
         <button type="button" onClick={signOut} aria-label="Log out">Log out</button>
       </div>

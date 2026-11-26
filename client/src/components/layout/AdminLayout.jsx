@@ -1,5 +1,6 @@
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/useAuth'
+import Avatar from '../ui/Avatar'
 import './taxonomy.css'
 
 const mainSections = [
@@ -32,6 +33,7 @@ export default function AdminLayout() {
         <Link to="/home">don’t whale</Link>
         <span>Spend thoughtfully. Play fully.</span>
       </div>
+      <Link to={`/users/${encodeURIComponent(user?.username || '')}`} className="taxonomy-mobile-profile" aria-label="My profile"><Avatar src={user?.avatar} name={user?.username} /></Link>
       <nav aria-label="Main navigation" className="taxonomy-main-nav">
         <Link to="/home">Discover</Link>
         <Link to="/expenses">My spending</Link>
@@ -45,7 +47,7 @@ export default function AdminLayout() {
         <Link className="is-active" to="/admin" aria-current="page">Admin console</Link>
       </nav>
       <div className="taxonomy-account">
-        <span className="taxonomy-avatar" aria-hidden="true">{(user?.username || 'A').slice(0, 2).toUpperCase()}</span>
+        <Avatar src={user?.avatar} name={user?.username || 'Admin'} className="taxonomy-avatar" />
         <span><strong>{user?.username || 'Admin'}</strong><small>{user?.role || 'Admin'}</small></span>
         <button type="button" onClick={handleLogout} aria-label="Log out">Log out</button>
       </div>
