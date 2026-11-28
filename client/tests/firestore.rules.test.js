@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { fileURLToPath } from 'node:url'
 import { dirname, resolve } from 'node:path'
 import { assertFails, assertSucceeds, initializeTestEnvironment } from '@firebase/rules-unit-testing'
-import { collection, deleteDoc, doc, getDoc, getDocs, query, setDoc, updateDoc, where } from 'firebase/firestore'
+import { collection, deleteDoc, doc, getDoc, getDocs, query, setDoc, Timestamp, updateDoc, where, writeBatch } from 'firebase/firestore'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 let env
@@ -55,12 +55,42 @@ test('a member cannot change their role or another person’s spending', async (
 
 test('moderators cannot promote accounts, admins can suspend them', async () => {
   await assertFails(updateDoc(doc(db('4', 'd@example.com'), 'users', '2'), { role: 'admin' }))
-  await assertSucceeds(updateDoc(doc(db('1', 'a@example.com'), 'users', '2'), { status: 'suspended' }))
+  await assertFails(updateDoc(doc(db('1', 'a@example.com'), 'users', '2'), { status: 'suspended' }))
+  await assertSucceeds(updateDoc(doc(db('1', 'a@example.com'), 'users', '2'), {
+    status: 'suspended', suspended_until: Timestamp.fromMillis(Date.now() + 86400000),
+  }))
 })
 
-test('a suspended account loses access even with an existing token', async () => {
+test('staff can set a timed suspension on both account and public profile', async () => {
+  const admin = db('1', 'a@example.com')
+  const until = Timestamp.fromMillis(Date.now() + 86400000)
+  const batch = writeBatch(admin)
+  batch.update(doc(admin, 'users', '2'), { status: 'suspended', suspended_until: until })
+  batch.update(doc(admin, 'public_profiles', '2'), { status: 'suspended', suspended_until: until })
+  await assertSucceeds(batch.commit())
+  const member = db('2', 'b@example.com')
+  await assertFails(getDoc(doc(member, 'posts', '12')))
+  await assertSucceeds(updateDoc(doc(member, 'public_profiles', '2'), { bio: 'Updated' }))
+})
+
+test('a suspended account can use only its own profile while its timer runs', async () => {
+  const suspended = db('3', 'c@example.com')
+  await assertSucceeds(getDoc(doc(suspended, 'users', '3')))
+  await assertSucceeds(updateDoc(doc(suspended, 'users', '3'), { bio: 'Still here' }))
+  await assertFails(updateDoc(doc(suspended, 'users', '3'), { status: 'active' }))
+  await assertFails(getDoc(doc(suspended, 'public_profiles', '2')))
+  await assertFails(getDocs(collection(suspended, 'public_profiles')))
   await assertFails(getDoc(doc(db('3', 'c@example.com'), 'expenses', '10')))
   await assertFails(getDoc(doc(db('3', 'c@example.com'), 'posts', '12')))
+})
+
+test('an expired suspension restores app access without a background job', async () => {
+  await env.withSecurityRulesDisabled(async (context) => {
+    await updateDoc(doc(context.firestore(), 'users', '3'), {
+      suspended_until: Timestamp.fromMillis(Date.now() - 1000),
+    })
+  })
+  await assertSucceeds(getDoc(doc(db('3', 'c@example.com'), 'posts', '12')))
 })
 
 test('users cannot pin their own posts, but can edit their text', async () => {

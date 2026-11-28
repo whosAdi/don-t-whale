@@ -7,6 +7,7 @@ import Input from '../components/ui/Input'
 import Loader from '../components/ui/Loader'
 import { useAuth } from '../context/useAuth'
 import { useToast } from '../context/useToast'
+import { formatRemaining, isSuspended, suspensionEnd } from '../utils/suspension'
 
 const avatarUrl = (avatar) => {
   return avatar || null
@@ -27,6 +28,13 @@ export default function EditProfile() {
   const [avatarFile, setAvatarFile] = useState(null)
   const [passwords, setPasswords] = useState({ currentPassword: '', newPassword: '' })
   const avatarInputRef = useRef(null)
+  const [clock, setClock] = useState(null)
+
+  useEffect(() => {
+    if (user?.status !== 'suspended') return undefined
+    const interval = setInterval(() => setClock(Date.now()), 1000)
+    return () => clearInterval(interval)
+  }, [user?.status])
 
   useEffect(() => {
     let active = true
@@ -143,6 +151,13 @@ export default function EditProfile() {
         </p>
       </div>
 
+      {clock !== null && isSuspended(user, clock) && <Card className="mb-8 max-w-3xl border-amber-400/30 bg-amber-400/10 p-6" role="status">
+        <h2 className="text-lg font-semibold text-amber-100">Account suspended</h2>
+        <p className="mt-2 text-sm text-amber-100/90">You can use your profile while the suspension is active. Other areas will reopen when it ends.</p>
+        {suspensionEnd(user) && <><p className="mt-3 text-2xl font-bold tabular-nums text-white">{formatRemaining(suspensionEnd(user) - clock)}</p>
+          <p className="mt-1 text-xs text-amber-100/80">Ends {new Date(suspensionEnd(user)).toLocaleString()}</p></>}
+      </Card>}
+
       <div className="grid items-start gap-8 lg:grid-cols-2">
         <Card className="p-6 lg:col-start-2 lg:row-start-1">
           <h2 className="text-lg font-semibold text-white">Profile details</h2>
@@ -156,6 +171,7 @@ export default function EditProfile() {
               maxLength={30}
               required
               autoComplete="username"
+              disabled={isSuspended(user)}
             />
             <div className="space-y-1.5">
               <label htmlFor="bio" className="block text-sm font-medium text-slate-200">

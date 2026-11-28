@@ -9,7 +9,15 @@ service cloud.firestore {
       return request.auth != null;
     }
     function member() {
-      return signedIn() && exists(userPath()) && get(userPath()).data.status == 'active';
+      return signedIn() && exists(userPath()) &&
+        (get(userPath()).data.status == 'active' ||
+         (get(userPath()).data.status == 'suspended' &&
+          get(userPath()).data.get('suspended_until', null) is timestamp &&
+          get(userPath()).data.suspended_until <= request.time));
+    }
+    function profileMember() {
+      return signedIn() && exists(userPath()) &&
+        get(userPath()).data.status in ['active', 'suspended'];
     }
     function account() {
       return get(userPath()).data;
@@ -74,15 +82,21 @@ service cloud.firestore {
         request.resource.data.role == 'user' &&
         request.resource.data.status == 'active' &&
         !('password_hash' in request.resource.data);
-      allow update: if member() && (
-        (request.auth.uid == uid &&
+      allow update: if signedIn() && (
+        (profileMember() && request.auth.uid == uid &&
           changed().hasOnly(['username', 'bio', 'preferred_platform', 'avatar']) &&
           request.resource.data.role == resource.data.role &&
           request.resource.data.status == resource.data.status &&
           request.resource.data.email == resource.data.email) ||
         (request.auth.uid != uid && staff() &&
-          changed().hasOnly(['role', 'status']) &&
+          changed().hasOnly(['role', 'status', 'suspended_until']) &&
           request.resource.data.status in ['active', 'suspended', 'banned'] &&
+          (request.resource.data.status == 'suspended' ?
+            (request.resource.data.get('suspended_until', null) is timestamp &&
+             (resource.data.status == 'suspended' && !changed().hasAny(['status', 'suspended_until']) ||
+              request.resource.data.suspended_until > request.time &&
+              request.resource.data.suspended_until <= request.time + duration.value(31, 'd'))) :
+            request.resource.data.get('suspended_until', null) == null) &&
           request.resource.data.role in ['user', 'moderator', 'admin'] &&
           (admin() ||
             (request.resource.data.role == resource.data.role &&
@@ -92,15 +106,19 @@ service cloud.firestore {
     }
 
     match /public_profiles/{uid} {
-      allow read: if true;
+      allow get: if !signedIn() || member() || request.auth.uid == uid;
+      allow list: if !signedIn() || member();
       allow create: if signedIn() && request.auth.uid == uid &&
         request.resource.data.id == uid && request.resource.data.status == 'active' &&
         request.resource.data.keys().hasOnly(['id', 'username', 'avatar', 'bio', 'preferred_platform', 'status']);
-      allow update: if member() && (
-        (request.auth.uid == uid && changed().hasOnly(['username', 'avatar', 'bio', 'preferred_platform']) &&
+      allow update: if signedIn() && (
+        (profileMember() && request.auth.uid == uid && changed().hasOnly(['username', 'avatar', 'bio', 'preferred_platform']) &&
           request.resource.data.status == resource.data.status) ||
-        (request.auth.uid != uid && staff() && changed().hasOnly(['status']) &&
-          request.resource.data.status in ['active', 'suspended', 'banned'])
+        (request.auth.uid != uid && staff() && changed().hasOnly(['status', 'suspended_until']) &&
+          request.resource.data.status in ['active', 'suspended', 'banned'] &&
+          (request.resource.data.status == 'suspended' ?
+            request.resource.data.get('suspended_until', null) is timestamp :
+            request.resource.data.get('suspended_until', null) == null))
       );
       allow delete: if false;
     }

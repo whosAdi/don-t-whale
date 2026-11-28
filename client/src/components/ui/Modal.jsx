@@ -11,6 +11,7 @@ export default function Modal({
   children,
   footer,
   size = 'max-w-lg',
+  className = '',
 }) {
   const titleId = useId()
   const sectionRef = useRef(null)
@@ -77,7 +78,7 @@ export default function Modal({
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className={`glass-strong glass-edge glass-in w-full ${size} overflow-hidden rounded-2xl focus:outline-none`}
+        className={`glass-strong glass-edge glass-in w-full ${size} ${className} overflow-hidden rounded-2xl focus:outline-none`}
       >
         <header className="flex items-center justify-between gap-4 border-b border-white/10 px-5 py-4">
           <h2 id={titleId} className="text-lg font-semibold text-white">

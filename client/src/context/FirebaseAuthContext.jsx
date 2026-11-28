@@ -11,6 +11,7 @@ import { collection, doc, getDoc, getDocs, onSnapshot, writeBatch } from 'fireba
 import { firebaseAuth, firestore } from '../api/firebase'
 import AuthContext from './authContext'
 import { accountStatusMessage } from '../utils/accountStatus'
+import { suspensionEnd } from '../utils/suspension'
 
 const safeUser = (account) => ({
     id: account.id,
@@ -18,6 +19,7 @@ const safeUser = (account) => ({
     email: account.email,
     role: account.role,
     status: account.status,
+    suspended_until: account.suspended_until || null,
     avatar: account.avatar,
 })
 
@@ -42,6 +44,7 @@ export function AuthProvider({ children }) {
     const creatingRef = useRef(false)
     const loggingInRef = useRef(false)
     const watchRef = useRef(null)
+    const expiryRef = useRef(null)
 
     useEffect(() => {
         if (!firebaseAuth || !firestore) {
@@ -51,13 +54,24 @@ export function AuthProvider({ children }) {
         watchRef.current = (current) => {
             if (stopAccount) stopAccount()
             stopAccount = onSnapshot(doc(firestore, 'users', current.uid), (snapshot) => {
+                if (expiryRef.current) clearInterval(expiryRef.current)
                 const account = snapshot.data()
-                if (!account || account.status !== 'active') {
+                if (!account || !['active', 'suspended'].includes(account.status)) {
                     sessionStorage.setItem('auth_notice', accountStatusMessage(account?.status))
                     setUser(null)
                     signOut(firebaseAuth)
                 } else {
                     setUser(safeUser(account))
+                    const end = suspensionEnd(account)
+                    if (account.status === 'suspended' && end && end > Date.now()) {
+                        expiryRef.current = setInterval(() => {
+                            if (Date.now() >= end) {
+                                clearInterval(expiryRef.current)
+                                expiryRef.current = null
+                                setUser(safeUser(account))
+                            }
+                        }, 1000)
+                    }
                 }
                 setLoading(false)
             }, () => {
@@ -75,7 +89,7 @@ export function AuthProvider({ children }) {
             }
             if (!creatingRef.current && !loggingInRef.current) watchRef.current(current)
         })
-        return () => { stopAuth(); if (stopAccount) stopAccount(); watchRef.current = null }
+        return () => { stopAuth(); if (stopAccount) stopAccount(); if (expiryRef.current) clearInterval(expiryRef.current); watchRef.current = null }
     }, [])
 
     const login = async (email, password) => {
@@ -85,7 +99,7 @@ export function AuthProvider({ children }) {
             credential = await signInWithEmailAndPassword(firebaseAuth, email, password)
             const snapshot = await getDoc(doc(firestore, 'users', credential.user.uid))
             const account = snapshot.data()
-            if (!account || account.status !== 'active') {
+            if (!account || !['active', 'suspended'].includes(account.status)) {
                 await signOut(firebaseAuth)
                 const denial = new Error(accountStatusMessage(account?.status))
                 denial.code = account?.status === 'banned' ? 'account/banned' : 'account/unavailable'

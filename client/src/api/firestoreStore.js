@@ -3,6 +3,7 @@ import {
   setDoc, updateDoc, where, writeBatch,
 } from 'firebase/firestore'
 import { firebaseAuth, firestore } from './firebase'
+import { canUseApp } from '../utils/suspension'
 
 export const sameId = (left, right) => left != null && right != null && String(left) === String(right)
 export const now = () => new Date().toISOString().slice(0, 19).replace('T', ' ')
@@ -40,7 +41,15 @@ export async function account() {
   const current = firebaseAuth?.currentUser
   if (!current) throw new Error('Please log in again.')
   const row = await one('users', current.uid)
-  if (!row || row.status !== 'active') throw new Error('Your account is unavailable.')
+  if (!canUseApp(row)) throw new Error('Your account is unavailable.')
+  return row
+}
+
+export async function profileAccount() {
+  const current = firebaseAuth?.currentUser
+  if (!current) throw new Error('Please log in again.')
+  const row = await one('users', current.uid)
+  if (!row || !['active', 'suspended'].includes(row.status)) throw new Error('Your account is unavailable.')
   return row
 }
 

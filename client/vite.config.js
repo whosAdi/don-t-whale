@@ -8,5 +8,9 @@ export default defineConfig({
     target: 'http://127.0.0.1:5001',
     changeOrigin: true,
     rewrite: (path) => `/demo-dont-whale/us-central1/adminApi${path}`,
+  }, '/api/whaled/chat': {
+    target: 'http://127.0.0.1:11434',
+    changeOrigin: true,
+    rewrite: () => '/api/chat',
   } } },
 })

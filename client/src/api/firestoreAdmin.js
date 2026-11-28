@@ -3,6 +3,7 @@ import {
   nextId, sameId, sum, writeBatch,
 } from './firestoreStore'
 import { platformAnalytics } from './platformAnalytics'
+import { Timestamp } from 'firebase/firestore'
 
 const invalid = (message) => { throw new Error(message) }
 const byName = (left, right) => String(left.title || left.name).localeCompare(String(right.title || right.name))
@@ -154,9 +155,20 @@ export async function updateUser(id, body) {
   if (body.role && !['user', 'moderator', 'admin'].includes(body.role)) invalid('Invalid role')
   if (body.status && !['active', 'suspended', 'banned'].includes(body.status)) invalid('Invalid status')
   const fields = Object.fromEntries(['role', 'status'].filter((key) => body[key] !== undefined).map((key) => [key, body[key]]))
+  if (body.status === 'suspended' && body.suspensionHours != null) {
+    if (![1, 24, 168, 720].includes(Number(body.suspensionHours))) invalid('Choose a suspension duration')
+    fields.suspended_until = Timestamp.fromMillis(Date.now() + Number(body.suspensionHours) * 3600000)
+  } else if (body.status === 'suspended' && target.status !== 'suspended') {
+    invalid('Choose a suspension duration')
+  } else if (body.status && body.status !== 'suspended') {
+    fields.suspended_until = null
+  }
   const batch = writeBatch(firestore)
   batch.update(ref('users', id), fields)
-  if (fields.status !== undefined) batch.update(ref('public_profiles', id), { status: fields.status })
+  if (fields.status !== undefined) batch.update(ref('public_profiles', id), {
+    status: fields.status, suspended_until: fields.suspended_until ?? target.suspended_until ?? null,
+    ...(fields.status !== 'suspended' && { suspended_until: null }),
+  })
   addAudit(batch, actor, 'user.update', 'user', target.id, fields)
   await batch.commit()
   return { user: { ...target, ...fields } }
