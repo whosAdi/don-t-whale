@@ -6,9 +6,10 @@ import Input from '../components/ui/Input'
 import { useAuth } from '../context/useAuth'
 import { useToast } from '../context/useToast'
 import { accountStatusMessage } from '../utils/accountStatus'
+import { isSuspended } from '../utils/suspension'
 
 const homeFor = (user) =>
-  ['admin', 'moderator'].includes(user?.role) ? '/admin' : '/home'
+  isSuspended(user) ? '/profile/edit' : ['admin', 'moderator'].includes(user?.role) ? '/admin' : '/home'
 
 export default function Login() {
   const { user, loading, login } = useAuth()

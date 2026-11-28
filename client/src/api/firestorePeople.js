@@ -1,20 +1,21 @@
 import { EmailAuthProvider, reauthenticateWithCredential, updatePassword } from 'firebase/auth'
 import {
-  account, all, firebaseAuth, firestore, matching, modify, newest,
+  account, all, firebaseAuth, firestore, matching, modify, newest, profileAccount,
   one, ref, sameId, setDoc, writeBatch,
 } from './firestoreStore'
 import { notificationSummary } from './firestoreNotices'
 import { buildProfileActivity } from '../utils/profileActivity'
+import { canUseApp, isSuspended } from '../utils/suspension'
 
 const invalid = (message) => { throw new Error(message) }
 
 export async function ownProfile() {
-  return { user: await account() }
+  return { user: await profileAccount() }
 }
 
 export async function publicProfile(username) {
   const profiles = await all('public_profiles')
-  const profile = profiles.find((item) => item.status === 'active' && item.username?.toLowerCase() === username.toLowerCase())
+  const profile = profiles.find((item) => canUseApp(item) && item.username?.toLowerCase() === username.toLowerCase())
   if (!profile) invalid('User not found')
   return { user: profile }
 }
@@ -29,11 +30,12 @@ export async function publicProfileActivity(username) {
 }
 
 export async function updateOwnProfile(body) {
-  const user = await account()
+  const user = await profileAccount()
   const fields = Object.fromEntries(['username', 'bio', 'preferred_platform']
     .filter((field) => body[field] !== undefined).map((field) => [field, body[field]]))
   if (!Object.keys(fields).length) invalid('Provide at least one profile field to update')
-  if (fields.username) {
+  if (fields.username && fields.username !== user.username) {
+    if (isSuspended(user)) invalid('Display name can be changed when your suspension ends')
     const name = fields.username.trim()
     if (name.length < 3 || name.length > 30) invalid('Username must be 3-30 characters')
     const profiles = await all('public_profiles')

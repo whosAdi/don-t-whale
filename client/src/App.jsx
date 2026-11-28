@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import MainLayout from './components/layout/MainLayout'
 import AdminRoute from './routes/AdminRoute'
 import ProtectedRoute from './routes/ProtectedRoute'
@@ -24,15 +24,22 @@ import NewPost from './pages/NewPost'
 import EditPost from './pages/EditPost'
 import Forbidden from './pages/Forbidden'
 import NotFound from './pages/NotFound'
+import { useAuth } from './context/useAuth'
+import { isSuspended } from './utils/suspension'
 
 export default function App() {
+  const { user } = useAuth()
+  const location = useLocation()
+  if (isSuspended(user) && location.pathname !== '/profile/edit') {
+    return <Navigate to="/profile/edit" replace />
+  }
   return (
     <Routes>
       <Route element={<MainLayout />}>
         <Route path="/" element={<Landing />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
-        <Route path="/users/:username" element={<PublicProfile />} />
+        <Route path="/users/:username" element={isSuspended(user) ? <Navigate to="/profile/edit" replace /> : <PublicProfile />} />
         <Route path="/403" element={<Forbidden />} />
         <Route
           path="/home"
@@ -45,7 +52,7 @@ export default function App() {
         <Route
           path="/profile/edit"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute profileOnly>
               <EditProfile />
             </ProtectedRoute>
           }

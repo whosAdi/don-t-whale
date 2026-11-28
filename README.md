@@ -63,7 +63,15 @@ Cloud Functions deployment requires the Firebase Blaze plan. The project was on 
 
 Admin account deletion removes Firebase Authentication, the private user profile, budgets, expenses, wishlists, purchases, and received notifications. Public posts, comments, and moderation records remain for community context and audit history.
 
-Rules are in `firestore.rules`. They restrict personal finance to its owner, public discussion to active members, and moderation and catalog changes to staff. Public profiles contain only display fields. Profile avatars are stored as small data URLs in Firestore because Cloud Storage uploads are not available on Spark.
+## Whaled purchase pause coach
+
+On an active wishlist item, **Ask Whaled** opens three short reflection questions. Whaled compares the answers with the item's target price, the current monthly budget, and recent spending, then returns a brief tradeoff and next step. It does not record a purchase or change any account data.
+
+Whaled now runs **locally** with Ollama and `llama3.2:3b`; it makes no OpenAI API calls and needs no AI key or Firebase Function. Install [Ollama for Windows](https://ollama.com/download/windows), run `ollama pull llama3.2:3b`, keep Ollama running, and start the client with `npm run dev`. Vite forwards the local `/api/whaled/chat` request to Ollama at `127.0.0.1:11434`. The app still reads the signed-in member's own budget and expenses from Firestore, then sends only totals, the wishlist title and target price, and the three answers to the local model. Whaled is shown only in local development; a site hosted on GitHub Pages cannot use a model running on the developer's computer for other visitors. If Ollama is unavailable, the wishlist remains usable.
+
+Rules are in `firestore.rules`. They restrict personal finance to its owner, public discussion to active members, and moderation and catalog changes to staff. Public profiles contain display fields and account visibility status. Profile avatars are stored as small data URLs in Firestore because Cloud Storage uploads are not available on Spark.
+
+Staff can suspend an account for 1 hour, 1 day, 7 days, or 30 days from User management. Suspended members can sign in and use their own profile settings while a countdown shows the remaining time. Firestore rules block other app data until the stored end time passes; access then returns automatically. Older suspensions without an end time remain restricted until staff update them.
 
 ## Migration scripts
 

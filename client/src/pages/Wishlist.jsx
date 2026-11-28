@@ -11,6 +11,7 @@ import Modal from '../components/ui/Modal'
 import Select from '../components/ui/Select'
 import { useToast } from '../context/useToast'
 import { ratingFromRegret, regretFromRating } from '../utils/rating'
+import { askWhaled } from '../api/whaled'
 
 const priorities = [
   ['high', 'High'],
@@ -47,6 +48,8 @@ const emptyPurchaseForm = (item) => ({
   regret_rating: '',
 })
 
+const emptyCoachAnswers = () => ({ why: '', when: '', tradeoff: '' })
+
 const formatAmount = (value) =>
   new Intl.NumberFormat(undefined, {
     minimumFractionDigits: 2,
@@ -78,6 +81,11 @@ export default function Wishlist() {
   const [saving, setSaving] = useState(false)
   const [itemToDelete, setItemToDelete] = useState(null)
   const [deleting, setDeleting] = useState(false)
+  const [coachItem, setCoachItem] = useState(null)
+  const [coachAnswers, setCoachAnswers] = useState(emptyCoachAnswers)
+  const [coachResult, setCoachResult] = useState(null)
+  const [coachError, setCoachError] = useState('')
+  const [coachBusy, setCoachBusy] = useState(false)
 
   const selectedGame = useMemo(
     () => games.find((game) => game.title.toLocaleLowerCase() === wishlistForm.game_name.trim().toLocaleLowerCase()),
@@ -221,6 +229,28 @@ export default function Wishlist() {
     }
   }
 
+  const openCoach = (item) => {
+    setCoachItem(item)
+    setCoachAnswers(emptyCoachAnswers())
+    setCoachResult(null)
+    setCoachError('')
+  }
+
+  const handleCoachSubmit = async (event) => {
+    event.preventDefault()
+    if (!coachItem || coachBusy) return
+    setCoachBusy(true)
+    setCoachError('')
+    setCoachResult(null)
+    try {
+      setCoachResult(await askWhaled(coachItem, coachAnswers))
+    } catch (requestError) {
+      setCoachError(requestError.message || 'Whaled could not respond. Please try again.')
+    } finally {
+      setCoachBusy(false)
+    }
+  }
+
   const activeItems = items.filter((item) => item.status === 'wishlist')
   const purchasedItems = items.filter((item) => item.status === 'purchased')
 
@@ -296,6 +326,9 @@ export default function Wishlist() {
                         </p>
                       </div>
                       <div className="flex flex-wrap gap-2 sm:justify-end">
+                        {import.meta.env.DEV && <Button variant="secondary" onClick={() => openCoach(item)}>
+                          Ask Whaled
+                        </Button>}
                         <Button
                           onClick={() => {
                             setPurchaseItem(item)
@@ -346,6 +379,51 @@ export default function Wishlist() {
           )}
         </div>
       )}
+
+      <Modal
+        open={Boolean(coachItem)}
+        onClose={() => { if (!coachBusy) setCoachItem(null) }}
+        title={`Whaled · ${coachItem?.title || ''}`}
+        size="max-w-2xl"
+        className="whaled-dialog"
+        footer={<>
+          <Button variant="secondary" onClick={() => setCoachItem(null)} disabled={coachBusy}>Close</Button>
+          <Button type="submit" form="whaled-form" disabled={coachBusy}>
+            {coachBusy ? 'Thinking…' : 'Reflect with Whaled'}
+          </Button>
+        </>}
+      >
+        <p className="mb-5 text-sm leading-6 text-slate-300">Pause for a moment. Whaled uses Llama on this computer to compare your answers with your target price, this month&apos;s budget, and recent spending.</p>
+        <form id="whaled-form" onSubmit={handleCoachSubmit} className="space-y-4">
+          {[
+            ['why', 'What makes you want this item now?'],
+            ['when', 'When do you expect to use or play it?'],
+            ['tradeoff', 'What would you delay or give up to make room for it?'],
+          ].map(([key, question]) => <div key={key} className="space-y-1.5">
+            <label htmlFor={`whaled-${key}`} className="block text-sm font-medium text-slate-200">{question}</label>
+            <textarea
+              id={`whaled-${key}`}
+              value={coachAnswers[key]}
+              onChange={(event) => {
+                setCoachAnswers((current) => ({ ...current, [key]: event.target.value }))
+                setCoachResult(null)
+                setCoachError('')
+              }}
+              maxLength={300}
+              rows={2}
+              required
+              className="w-full rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-sm text-slate-100 focus:border-teal-400 focus:outline-none focus:ring-2 focus:ring-teal-400/20"
+            />
+          </div>)}
+        </form>
+        {coachError && <p role="alert" className="mt-5 rounded-xl border border-rose-400/30 bg-rose-500/10 p-4 text-sm text-rose-200">{coachError}</p>}
+        {coachResult && <section aria-label="Whaled's take" className="whaled-result mt-6 space-y-4 rounded-xl border border-teal-400/25 bg-teal-400/5 p-5">
+          <h3 className="text-lg font-semibold text-white">Whaled&apos;s take</h3>
+          <p className="text-sm leading-6 text-slate-200">{coachResult.reflection}</p>
+          <div><h4 className="text-sm font-semibold text-teal-300">The tradeoff</h4><p className="mt-1 text-sm leading-6 text-slate-200">{coachResult.tradeoff}</p></div>
+          <div><h4 className="text-sm font-semibold text-teal-300">A next step</h4><p className="mt-1 text-sm leading-6 text-slate-200">{coachResult.next_step}</p></div>
+        </section>}
+      </Modal>
 
       <Modal
         open={modalOpen}
