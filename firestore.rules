@@ -84,7 +84,10 @@ service cloud.firestore {
         !('password_hash' in request.resource.data);
       allow update: if signedIn() && (
         (profileMember() && request.auth.uid == uid &&
-          changed().hasOnly(['username', 'bio', 'preferred_platform', 'avatar']) &&
+          changed().hasOnly(['username', 'bio', 'preferred_platform', 'avatar', 'onboarding_complete']) &&
+          (!changed().hasAny(['onboarding_complete']) ||
+            (resource.data.get('onboarding_complete', true) == false &&
+             request.resource.data.onboarding_complete == true)) &&
           request.resource.data.role == resource.data.role &&
           request.resource.data.status == resource.data.status &&
           request.resource.data.email == resource.data.email) ||

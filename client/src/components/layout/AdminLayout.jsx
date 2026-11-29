@@ -1,6 +1,8 @@
-import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../../context/useAuth'
 import Avatar from '../ui/Avatar'
+import useLogout from '../../hooks/useLogout'
+import InlineSpinner from '../ui/InlineSpinner'
 import './taxonomy.css'
 
 const mainSections = [
@@ -20,17 +22,15 @@ const otherSections = [
 ]
 
 export default function AdminLayout() {
-  const { user, logout } = useAuth()
-  const navigate = useNavigate()
+  const { user } = useAuth()
+  const { busy: loggingOut, signOut } = useLogout()
   const { pathname } = useLocation()
-  const activeOther = otherSections.some(([, path]) => path === pathname)
   const section = [...mainSections, ...otherSections].find(([, path]) => path === pathname)?.[0] || 'Overview'
-  const handleLogout = () => { logout(); navigate('/') }
 
   return <div className="taxonomy-shell admin-shell">
     <aside className="taxonomy-sidebar">
       <div className="taxonomy-brand">
-        <Link to="/home">don’t whale</Link>
+        <Link to="/home"><img src="/whale-logo-on-dark.svg" alt="" className="taxonomy-brand-mark" />don’t whale</Link>
         <span>Spend thoughtfully. Play fully.</span>
       </div>
       <Link to={`/users/${encodeURIComponent(user?.username || '')}`} className="taxonomy-mobile-profile" aria-label="My profile"><Avatar src={user?.avatar} name={user?.username} /></Link>
@@ -39,17 +39,13 @@ export default function AdminLayout() {
         <Link to="/expenses">My spending</Link>
         <Link to="/wishlist">Wishlist</Link>
         <Link to="/posts">My posts</Link>
-        <span className="taxonomy-nav-label">Community</span>
-        <Link to="/posts">Games</Link>
-        <Link to="/posts">Categories</Link>
-        <Link to="/home">Following</Link>
         <span className="taxonomy-nav-label">Workspace</span>
         <Link className="is-active" to="/admin" aria-current="page">Admin console</Link>
       </nav>
       <div className="taxonomy-account">
         <Avatar src={user?.avatar} name={user?.username || 'Admin'} className="taxonomy-avatar" />
         <span><strong>{user?.username || 'Admin'}</strong><small>{user?.role || 'Admin'}</small></span>
-        <button type="button" onClick={handleLogout} aria-label="Log out">Log out</button>
+        <button type="button" onClick={signOut} disabled={loggingOut} aria-label="Log out" className="inline-flex items-center gap-2 disabled:cursor-wait">{loggingOut ? 'Logging out…' : 'Log out'}{loggingOut && <InlineSpinner />}</button>
       </div>
     </aside>
     <main className="taxonomy-main">
@@ -57,11 +53,7 @@ export default function AdminLayout() {
       <div className="taxonomy-content admin-content">
         <header className="taxonomy-heading"><h1>Admin console</h1><p>Review the community and manage the catalog.</p></header>
         <nav className="taxonomy-tabs" aria-label="Admin console sections">
-          {mainSections.map(([label, path]) => <NavLink key={path} to={path} className={({ isActive }) => isActive ? 'is-active' : ''}>{label}</NavLink>)}
-          <details className={activeOther ? 'admin-more is-active' : 'admin-more'}>
-            <summary>More</summary>
-            <div className="admin-more-menu">{otherSections.map(([label, path]) => <NavLink key={path} to={path} className={({ isActive }) => isActive ? 'is-active' : ''}>{label}</NavLink>)}</div>
-          </details>
+          {[...mainSections, ...otherSections].map(([label, path]) => <NavLink key={path} to={path} className={({ isActive }) => isActive ? 'is-active' : ''}>{label}</NavLink>)}
         </nav>
         <Outlet />
       </div>

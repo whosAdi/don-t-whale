@@ -45,10 +45,13 @@ export async function updateOwnProfile(body) {
     fields.username = name
   }
   const batch = writeBatch(firestore)
-  batch.update(ref('users', firebaseAuth.currentUser.uid), fields)
+  const privateFields = user.onboarding_complete === false
+    ? { ...fields, onboarding_complete: true }
+    : fields
+  batch.update(ref('users', firebaseAuth.currentUser.uid), privateFields)
   batch.update(ref('public_profiles', firebaseAuth.currentUser.uid), fields)
   await batch.commit()
-  return { user: { ...user, ...fields } }
+  return { user: { ...user, ...privateFields } }
 }
 
 export async function updateOwnAvatar(formData) {

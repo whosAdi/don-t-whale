@@ -130,6 +130,31 @@ test('new users can create their own profile without assigning a staff role', as
   }))
 })
 
+test('a new Google user can complete profile setup only once', async () => {
+  const newcomer = db('google-uid', 'google@example.com')
+  await assertSucceeds(setDoc(doc(newcomer, 'users', 'google-uid'), {
+    id: 'google-uid', username: 'Google player', email: 'google@example.com',
+    role: 'user', status: 'active', onboarding_complete: false,
+  }))
+  await assertSucceeds(setDoc(doc(newcomer, 'public_profiles', 'google-uid'), {
+    id: 'google-uid', username: 'Google player', status: 'active',
+  }))
+  await assertFails(updateDoc(doc(newcomer, 'users', 'google-uid'), {
+    onboarding_complete: true, role: 'admin',
+  }))
+  const batch = writeBatch(newcomer)
+  batch.update(doc(newcomer, 'users', 'google-uid'), {
+    username: 'My gamer tag', onboarding_complete: true,
+  })
+  batch.update(doc(newcomer, 'public_profiles', 'google-uid'), {
+    username: 'My gamer tag',
+  })
+  await assertSucceeds(batch.commit())
+  await assertFails(updateDoc(doc(newcomer, 'users', 'google-uid'), {
+    onboarding_complete: false,
+  }))
+})
+
 test('members can list visible posts and comments', async () => {
   const member = db('2', 'b@example.com')
   await assertSucceeds(getDocs(query(collection(member, 'posts'), where('is_hidden', '==', 0))))

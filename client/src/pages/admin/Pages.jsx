@@ -204,14 +204,14 @@ export function SignalsPage() {
   const [tab, setTab] = useState('wishlists')
   const signals = data?.mostWishlisted || []
   return <Page title="Wishlist & purchase overview" description="Read-only signals from players’ saved and purchased items.">
-    <State data={data} error={error}><>
+    <State data={data} error={error}>{data && <>
       <div className="mb-5 grid gap-5 sm:grid-cols-2"><Card className="p-5"><h2 className="text-lg font-bold">Most wishlisted game</h2><p className="mt-4 text-sm text-teal-300">{signals[0] ? `${signals[0].game} · ${signals[0].wishlists} wishlists` : 'No wishlists yet'}</p></Card><Card className="p-5"><h2 className="text-lg font-bold">Purchases recorded</h2><p className="mt-4 text-sm text-slate-400">{data.purchases.length} total</p></Card></div>
       <h3 className="mb-3 text-lg font-bold">Most wishlisted games</h3>
       <Table headers={['Game', 'Wishlists', 'Purchases', 'Avg rating']} rows={signals.map((item, index) => ({ key: index, cells: [item.game, item.wishlists, item.purchases, item.average_regret == null ? '—' : `${ratingFromRegret(item.average_regret).toFixed(1)} / 5`] }))} />
       <div className="mb-4 mt-8 flex gap-5">{['wishlists', 'purchases'].map((name) => <button key={name} type="button" onClick={() => setTab(name)} className={tab === name ? 'font-semibold text-teal-300' : 'text-slate-400'}>{name === 'wishlists' ? 'All wishlists' : 'All purchases'}</button>)}</div>
       {tab === 'wishlists' ? <Table headers={['Member', 'Game', 'Item', 'Target price', 'Status']} rows={data.wishlists.map((item) => ({ key: item.id, cells: [item.username, item.game, item.title, item.target_price == null ? '—' : money(item.target_price), item.status] }))} /> :
         <Table headers={['Member', 'Game', 'Amount', 'Mood', 'Purchased']} rows={data.purchases.map((item) => ({ key: item.id, cells: [item.username, item.game, item.amount == null ? '—' : money(item.amount), item.mood || '—', dateText(item.purchased_at)] }))} />}
-    </></State>
+    </>}</State>
   </Page>
 }
 
@@ -241,11 +241,11 @@ export function AnalyticsPage() {
   }
   return <Page title="Platform analytics" description="Trends across participation and tracked spending.">
     <div className="mb-5 flex flex-wrap items-end gap-4"><label className="text-sm text-slate-300">From<input type="date" value={start} max={end || undefined} onChange={(event) => setStart(event.target.value)} className="ml-2 min-h-10 rounded-lg border border-slate-700 bg-slate-900 px-2 text-white" /></label><label className="text-sm text-slate-300">To<input type="date" value={end} min={start || undefined} onChange={(event) => setEnd(event.target.value)} className="ml-2 min-h-10 rounded-lg border border-slate-700 bg-slate-900 px-2 text-white" /></label><Button variant="secondary" onClick={exportCsv} disabled={!data || Boolean(error)}>Export CSV</Button></div>
-    <State data={data} error={error}><>
+    <State data={data} error={error}>{data && <>
       <div className="mb-5 grid gap-5 lg:grid-cols-2"><Card className="p-6"><p className="text-sm text-slate-400">Tracked spending in range</p><p className="mt-3 text-3xl font-bold">{money(data.spending)}</p></Card><Card className="p-6"><p className="text-sm text-slate-400">New users in range</p><p className="mt-3 text-3xl font-bold">{data.growth.reduce((total, row) => total + row.total, 0)}</p></Card></div>
       <div className="grid gap-5 lg:grid-cols-2"><AnalyticsChart title="Spending by month" rows={data.byMonth} label="month" value="amount" /><AnalyticsChart title="Spending by game" rows={data.byGame.slice(0, 8)} label="name" value="amount" /><AnalyticsChart title="Spending by category" rows={data.byCategory} label="name" value="amount" /><AnalyticsChart title="New users by month" rows={data.growth} label="month" value="total" /></div>
       <h3 className="mb-3 mt-7 text-lg font-bold">Most discussed games</h3><Table headers={['Game', 'Posts']} rows={data.games.map((game) => ({ key: game.title, cells: [game.title, game.posts] }))} />
-    </></State>
+    </>}</State>
   </Page>
 }
 

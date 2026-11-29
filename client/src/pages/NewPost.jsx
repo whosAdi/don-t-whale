@@ -38,7 +38,7 @@ export default function NewPost({ evaluation = false }) {
     <Link to="/posts" className="product-back-link">← Back to Discover</Link>
     <h1 className="text-[32px] font-bold text-white sm:text-[40px]">{evaluation ? 'Evaluate a purchase' : 'Start a conversation'}</h1>
     <p className="mt-3 text-slate-400">{evaluation ? 'Give players a price, context, and an honest take.' : 'Tell people what you bought, considered, or learned.'}</p>
-    <div className="product-compose-grid mt-8 grid items-center gap-8 lg:grid-cols-[1.6fr_0.9fr]">
+    <div className="product-compose-grid">
       <Card className="p-6">
         {error && <p role="alert" className="mb-4 text-sm text-rose-300">{error}</p>}
         <form onSubmit={submit} className="space-y-4">

@@ -2,8 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 import {
     createUserWithEmailAndPassword,
     deleteUser,
+    getAdditionalUserInfo,
+    GoogleAuthProvider,
     onAuthStateChanged,
     signInWithEmailAndPassword,
+    signInWithPopup,
     signOut,
     updateProfile,
 } from 'firebase/auth'
@@ -12,6 +15,7 @@ import { firebaseAuth, firestore } from '../api/firebase'
 import AuthContext from './authContext'
 import { accountStatusMessage } from '../utils/accountStatus'
 import { suspensionEnd } from '../utils/suspension'
+import { googleUsername } from '../utils/googleAuth'
 
 const safeUser = (account) => ({
     id: account.id,
@@ -19,6 +23,7 @@ const safeUser = (account) => ({
     email: account.email,
     role: account.role,
     status: account.status,
+    onboarding_complete: account.onboarding_complete,
     suspended_until: account.suspended_until || null,
     avatar: account.avatar,
 })
@@ -30,6 +35,12 @@ function authError(error) {
         'auth/email-already-in-use': 'That email is already in use.',
         'auth/weak-password': 'Password must be at least 8 characters.',
         'auth/network-request-failed': 'Unable to connect. Please check your connection and try again.',
+        'auth/popup-closed-by-user': 'Google sign-in was canceled.',
+        'auth/cancelled-popup-request': 'Google sign-in was canceled.',
+        'auth/popup-blocked': 'Your browser blocked the Google sign-in window. Allow pop-ups and try again.',
+        'auth/operation-not-allowed': 'Google sign-in is not enabled for this app yet.',
+        'auth/unauthorized-domain': 'Google sign-in is not available on this site yet.',
+        'auth/account-exists-with-different-credential': 'An account already uses this email. Log in with your password first.',
     }
     const message = messages[error?.code] || error?.message || 'Unable to complete the request.'
     const wrapped = new Error(message)
@@ -150,6 +161,51 @@ export function AuthProvider({ children }) {
         }
     }
 
+    const signInWithGoogle = async ({ createAccount = true } = {}) => {
+        loggingInRef.current = true
+        let credential
+        try {
+            credential = await signInWithPopup(firebaseAuth, new GoogleAuthProvider())
+            const googleUser = credential.user
+            if (!googleUser.email) throw new Error('Your Google account did not provide an email address.')
+            const snapshot = await getDoc(doc(firestore, 'users', googleUser.uid))
+            let account = snapshot.data()
+            if (account && !['active', 'suspended'].includes(account.status)) {
+                const denial = new Error(accountStatusMessage(account.status))
+                denial.code = account.status === 'banned' ? 'account/banned' : 'account/unavailable'
+                throw denial
+            }
+            if (!account && !createAccount) {
+                if (getAdditionalUserInfo(credential)?.isNewUser) {
+                    await deleteUser(googleUser).catch(() => {})
+                }
+                const signUpRequired = new Error('This Google account has no Don’t Whale profile yet. Sign up to continue.')
+                signUpRequired.code = 'account/signup-required'
+                throw signUpRequired
+            }
+            if (!account) {
+                const name = googleUsername(googleUser.displayName, googleUser.email, googleUser.uid)
+                account = { id: googleUser.uid, username: name, email: googleUser.email, role: 'user', status: 'active', onboarding_complete: false, avatar: null, bio: null, preferred_platform: null, created_at: new Date().toISOString() }
+                const batch = writeBatch(firestore)
+                batch.set(doc(firestore, 'users', googleUser.uid), account)
+                batch.set(doc(firestore, 'public_profiles', googleUser.uid), {
+                    id: googleUser.uid, username: name, avatar: null, bio: null, preferred_platform: null, status: 'active',
+                })
+                await batch.commit()
+            }
+            const result = safeUser(account)
+            setUser(result)
+            setLoading(false)
+            watchRef.current?.(googleUser)
+            return result
+        } catch (error) {
+            if (credential && firebaseAuth.currentUser) await signOut(firebaseAuth).catch(() => {})
+            throw authError(error)
+        } finally {
+            loggingInRef.current = false
+        }
+    }
+
     const logout = async () => {
         await signOut(firebaseAuth)
         setUser(null)
@@ -159,5 +215,5 @@ export function AuthProvider({ children }) {
         setUser((current) => current ? { ...current, ...updatedUser } : current)
     }
 
-    return <AuthContext.Provider value={{ user, loading, login, register, logout, updateUser }}>{children}</AuthContext.Provider>
+    return <AuthContext.Provider value={{ user, loading, login, register, signInWithGoogle, logout, updateUser }}>{children}</AuthContext.Provider>
 }

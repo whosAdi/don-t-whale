@@ -177,11 +177,20 @@ export async function updateUser(id, body) {
 export async function deleteUserAccount(id) {
   await staff(true)
   const token = await firebaseAuth.currentUser.getIdToken()
-  const response = await fetch(`/api/admin/account-deletion/${encodeURIComponent(id)}`, {
-    method: 'DELETE', headers: { Authorization: `Bearer ${token}` },
-  })
+  let response
+  try {
+    response = await fetch(`/api/admin/account-deletion/${encodeURIComponent(id)}`, {
+      method: 'DELETE', headers: { Authorization: `Bearer ${token}` },
+    })
+  } catch {
+    invalid('Account deletion service is unavailable. Start the Functions emulator or deploy the admin function on Firebase Blaze.')
+  }
   const result = await response.json().catch(() => ({}))
-  if (!response.ok) invalid(result.message || 'Unable to delete this account')
+  if (!response.ok) invalid(result.message || (
+    response.status === 404 || response.status >= 500
+      ? 'Account deletion service is unavailable. Deploy the admin function on Firebase Blaze.'
+      : 'Unable to delete this account'
+  ))
   return { id }
 }
 

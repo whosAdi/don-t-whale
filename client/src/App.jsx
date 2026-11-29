@@ -26,14 +26,18 @@ import Forbidden from './pages/Forbidden'
 import NotFound from './pages/NotFound'
 import { useAuth } from './context/useAuth'
 import { isSuspended } from './utils/suspension'
+import { needsProfileSetup } from './utils/profileSetup'
+import PageTransition from './components/ui/PageTransition'
 
 export default function App() {
   const { user } = useAuth()
   const location = useLocation()
-  if (isSuspended(user) && location.pathname !== '/profile/edit') {
+  if ((isSuspended(user) || needsProfileSetup(user)) && location.pathname !== '/profile/edit') {
     return <Navigate to="/profile/edit" replace />
   }
   return (
+    <>
+    <PageTransition />
     <Routes>
       <Route element={<MainLayout />}>
         <Route path="/" element={<Landing />} />
@@ -112,5 +116,6 @@ export default function App() {
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>
+    </>
   )
 }

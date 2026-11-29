@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import api from '../api/axios'
 import Button from '../components/ui/Button'
 import Card from '../components/ui/Card'
@@ -8,6 +8,7 @@ import Loader from '../components/ui/Loader'
 import { useAuth } from '../context/useAuth'
 import { useToast } from '../context/useToast'
 import { formatRemaining, isSuspended, suspensionEnd } from '../utils/suspension'
+import { needsProfileSetup } from '../utils/profileSetup'
 
 const avatarUrl = (avatar) => {
   return avatar || null
@@ -18,6 +19,8 @@ const glassField =
 
 export default function EditProfile() {
   const { user, updateUser } = useAuth()
+  const navigate = useNavigate()
+  const settingUp = needsProfileSetup(user)
   const { showToast } = useToast()
   const [profile, setProfile] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -71,7 +74,8 @@ export default function EditProfile() {
       const updatedProfile = response.data.data.user
       setProfile(updatedProfile)
       updateUser(updatedProfile)
-      showToast('Profile updated.')
+      showToast(settingUp ? 'Profile ready. Welcome to Don’t Whale!' : 'Profile updated.')
+      if (settingUp) navigate('/home', { replace: true })
     } catch (error) {
       showToast(error.response?.data?.message || 'Unable to update your profile.', 'error')
     } finally {
@@ -134,9 +138,7 @@ export default function EditProfile() {
           <p role="alert" className="mt-2 text-sm text-rose-300">
             {loadError || 'Your profile could not be loaded.'}
           </p>
-          <Button as={Link} to="/" variant="secondary" className="mt-5">
-            Back to home
-          </Button>
+          {!settingUp && <Button as={Link} to="/" variant="secondary" className="mt-5">Back to home</Button>}
         </Card>
       </div>
     )
@@ -145,9 +147,9 @@ export default function EditProfile() {
   return (
     <div className="product-page mx-auto w-full max-w-[1440px] px-6 pb-16 pt-12 sm:px-10 lg:px-20 lg:pt-14">
       <div className="mb-8">
-        <h1 className="text-[32px] font-bold text-white sm:text-[40px]"><span className="md:hidden">Your profile</span><span className="hidden md:inline">{profile.username}.</span></h1>
-        <p className="mt-2 hidden text-slate-400 md:block">
-          {profile.preferred_platform ? `${profile.preferred_platform} • ` : ''}{profile.bio || 'Make room for the games you actually play.'}
+        <h1 className="text-[32px] font-bold text-white sm:text-[40px]">{settingUp ? 'Set up your profile' : <><span className="md:hidden">Your profile</span><span className="hidden md:inline">{profile.username}.</span></>}</h1>
+        <p className="mt-2 text-slate-400">
+          {settingUp ? 'Choose how you’ll appear to other players. Save your details to continue to your home page.' : `${profile.preferred_platform ? `${profile.preferred_platform} • ` : ''}${profile.bio || 'Make room for the games you actually play.'}`}
         </p>
       </div>
 
@@ -159,7 +161,7 @@ export default function EditProfile() {
       </Card>}
 
       <div className="grid items-start gap-8 lg:grid-cols-2">
-        <Card className="p-6 lg:col-start-2 lg:row-start-1">
+        <Card className={`p-6 ${settingUp ? 'lg:col-start-1' : 'lg:col-start-2 lg:row-start-1'}`}>
           <h2 className="text-lg font-semibold text-white">Profile details</h2>
           <form onSubmit={handleProfileSubmit} className="mt-5 space-y-4">
             <Input
@@ -200,12 +202,12 @@ export default function EditProfile() {
               placeholder="e.g. PC, PlayStation, Xbox"
             />
             <Button type="submit" disabled={profileBusy}>
-              {profileBusy ? 'Saving…' : 'Save changes'}
+              {profileBusy ? 'Saving…' : settingUp ? 'Save and continue' : 'Save changes'}
             </Button>
           </form>
         </Card>
 
-        <Card className="p-6 lg:col-start-1 lg:row-start-1 lg:mt-24">
+        <Card className={`p-6 ${settingUp ? 'lg:col-start-2' : 'lg:col-start-1 lg:row-start-1 lg:mt-24'}`}>
           <h2 className="text-lg font-semibold text-white">Profile picture</h2>
           <div className="mt-4 flex flex-col gap-5 sm:flex-row sm:items-center">
             {profile.avatar ? (
@@ -243,7 +245,7 @@ export default function EditProfile() {
           </div>
         </Card>
 
-        <Card className="p-6 lg:col-start-2">
+        {!settingUp && <Card className="p-6 lg:col-start-2">
           <h2 className="text-lg font-semibold text-white">Change password</h2>
           <form onSubmit={handlePasswordSubmit} className="mt-5 space-y-4">
             <Input
@@ -271,7 +273,7 @@ export default function EditProfile() {
               {passwordBusy ? 'Changing…' : 'Change password'}
             </Button>
           </form>
-        </Card>
+        </Card>}
       </div>
     </div>
   )

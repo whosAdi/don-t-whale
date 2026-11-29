@@ -11,6 +11,8 @@ const avatarUrl = (avatar) => {
   return avatar || null
 }
 
+const money = (value) => `₱ ${new Intl.NumberFormat('en-PH', { maximumFractionDigits: 0 }).format(Number(value) || 0)}`
+
 export default function PublicProfile() {
   const { user } = useAuth()
   const viewerId = user?.id
@@ -23,6 +25,9 @@ export default function PublicProfile() {
   const [activities, setActivities] = useState(null)
   const [activityError, setActivityError] = useState('')
   const [loadedActivityUsername, setLoadedActivityUsername] = useState(null)
+  const [spending, setSpending] = useState(null)
+  const [spendingError, setSpendingError] = useState('')
+  const [loadedSpendingUsername, setLoadedSpendingUsername] = useState(null)
 
   useEffect(() => {
     let active = true
@@ -65,7 +70,22 @@ export default function PublicProfile() {
     return () => { active = false }
   }, [username, viewerId])
 
+  useEffect(() => {
+    if (user?.username !== username) return
+    let active = true
+    api.get('/budget/current')
+      .then((response) => {
+        if (active) { setSpending(response.data.data); setSpendingError(''); setLoadedSpendingUsername(username) }
+      })
+      .catch((requestError) => {
+        if (active) { setSpending(null); setSpendingError(requestError.response?.data?.message || 'Unable to load spending.'); setLoadedSpendingUsername(username) }
+      })
+    return () => { active = false }
+  }, [username, user?.username])
+
   const isLoading = loading || loadedUsername !== username
+  const isOwnProfile = user?.username === profile?.username
+  const percent = spending?.percentUsed == null ? null : Math.round(spending.percentUsed)
 
   return (
     <div className="product-page mx-auto w-full max-w-[1440px] px-6 pb-16 pt-12 sm:px-10 lg:px-20 lg:pt-14">
@@ -82,7 +102,9 @@ export default function PublicProfile() {
       ) : (
         <>
         <h1 className="mb-6 text-[32px] font-bold text-white md:hidden">Player profile</h1>
-        <Card className="max-w-3xl p-6">
+        <div className={isOwnProfile ? 'grid items-start gap-6 xl:grid-cols-[minmax(0,768px)_minmax(280px,1fr)]' : ''}>
+        <div className={isOwnProfile ? 'min-w-0 space-y-6' : 'min-w-0 max-w-3xl space-y-6'}>
+        <Card className="p-6">
           <div>
             <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
               {profile.avatar && !avatarFailed ? (
@@ -119,7 +141,7 @@ export default function PublicProfile() {
             </div>
           </div>
         </Card>
-        <Card as="section" className="mt-6 max-w-3xl p-6" aria-label="Recent activity">
+        <Card as="section" className="p-6" aria-label="Recent activity">
           <h2 className="text-xl font-semibold text-white">Recent activity</h2>
           {!user ? <p className="mt-4 text-sm text-slate-400"><Link to="/login" className="text-teal-300 hover:underline">Sign in</Link> to see this player&apos;s public posts and comments.</p>
             : !activities || loadedActivityUsername !== username ? <div className="mt-4"><Loader label="Loading activity…" /></div>
@@ -134,6 +156,28 @@ export default function PublicProfile() {
                 ))}</ol>
                   : <p className="mt-4 text-sm text-slate-400">No public activity yet.</p>}
         </Card>
+        </div>
+        {isOwnProfile && <Card as="section" className="min-w-0 p-6" aria-label="Your spending">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div><h2 className="text-xl font-semibold text-white">Your spending</h2><p className="mt-1 text-sm text-slate-400">This month at a glance</p></div>
+            <Link to="/expenses" className="text-sm font-semibold text-teal-300 hover:underline">View spending</Link>
+          </div>
+          {loadedSpendingUsername !== username ? <div className="mt-6"><Loader label="Loading spending…" /></div>
+            : spendingError ? <p role="alert" className="mt-6 text-sm text-rose-300">{spendingError}</p>
+              : <>
+                <p className="mt-8 text-sm text-slate-400">Spent this month</p>
+                <p className="mt-2 font-display text-4xl font-bold tracking-tight text-white">{money(spending?.spent)}</p>
+                <p className="mt-2 text-sm text-slate-400">{spending?.budget == null ? 'No monthly limit set' : `of ${money(spending.budget)} budget`}</p>
+                {percent != null && <>
+                  <div className="mt-6 h-2.5 overflow-hidden rounded-full bg-slate-200" role="progressbar" aria-label="Monthly budget used" aria-valuenow={Math.max(0, Math.min(percent, 100))} aria-valuemin={0} aria-valuemax={100}>
+                    <div className={`h-full rounded-full ${percent >= 80 ? 'bg-amber-400' : 'bg-teal-600'}`} style={{ width: `${Math.max(0, Math.min(percent, 100))}%` }} />
+                  </div>
+                  <p className="mt-3 text-sm font-semibold text-teal-300">{money(spending.remaining)} left · {percent}% used</p>
+                </>}
+                <Link to="/reports" className="mt-8 inline-block text-sm font-semibold text-teal-300 hover:underline">See spending insights ↗</Link>
+              </>}
+        </Card>}
+        </div>
         </>
       )}
     </div>

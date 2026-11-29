@@ -4,20 +4,23 @@ import Button from '../components/ui/Button'
 import Card from '../components/ui/Card'
 import Input from '../components/ui/Input'
 import { useAuth } from '../context/useAuth'
+import InlineSpinner from '../components/ui/InlineSpinner'
 import { useToast } from '../context/useToast'
 import { accountStatusMessage } from '../utils/accountStatus'
 import { isSuspended } from '../utils/suspension'
+import { needsProfileSetup } from '../utils/profileSetup'
 
 const homeFor = (user) =>
-  isSuspended(user) ? '/profile/edit' : ['admin', 'moderator'].includes(user?.role) ? '/admin' : '/home'
+  isSuspended(user) || needsProfileSetup(user) ? '/profile/edit' : ['admin', 'moderator'].includes(user?.role) ? '/admin' : '/home'
 
 export default function Login() {
-  const { user, loading, login } = useAuth()
+  const { user, loading, login, signInWithGoogle } = useAuth()
   const { showToast } = useToast()
   const navigate = useNavigate()
   const [form, setForm] = useState({ email: '', password: '' })
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [googleBusy, setGoogleBusy] = useState(false)
   const [notice] = useState(() => sessionStorage.getItem('auth_notice') || '')
   const noticeShown = useRef(false)
 
@@ -49,6 +52,28 @@ export default function Login() {
       }
     } finally {
       setBusy(false)
+    }
+  }
+
+  const handleGoogle = async () => {
+    setError('')
+    setGoogleBusy(true)
+    try {
+      const loggedInUser = await signInWithGoogle({ createAccount: false })
+      navigate(homeFor(loggedInUser))
+    } catch (err) {
+      if (err.code === 'account/signup-required') {
+        navigate('/register', { replace: true, state: { googleSignup: true } })
+        return
+      }
+      const message = err.response?.data?.message || 'Unable to sign in with Google.'
+      setError(message)
+      if (err.code === 'account/banned' && !noticeShown.current) {
+        noticeShown.current = true
+        showToast(message, 'error', 0)
+      }
+    } finally {
+      setGoogleBusy(false)
     }
   }
 
@@ -102,10 +127,15 @@ export default function Login() {
             onChange={handleChange}
             required
           />
-          <Button type="submit" disabled={busy} className="auth-submit mt-2 min-h-[52px] w-full">
+          <Button type="submit" disabled={busy || googleBusy} className="auth-submit mt-2 min-h-[52px] w-full">
+            {busy && <InlineSpinner />}
             {busy ? 'Logging in…' : 'Log in'}
           </Button>
         </form>
+        <div className="my-5 flex items-center gap-3 text-xs text-slate-400"><span className="h-px flex-1 bg-[#d8ded7]" /><span>or</span><span className="h-px flex-1 bg-[#d8ded7]" /></div>
+        <Button variant="secondary" onClick={handleGoogle} disabled={busy || googleBusy} className="min-h-[52px] w-full">
+          {googleBusy ? 'Connecting to Google…' : 'Continue with Google'}
+        </Button>
         <p className="mt-6 text-center text-sm text-slate-400">
           No account?{' '}
           <Link to="/register" className="text-teal-300 transition-colors hover:text-teal-200">

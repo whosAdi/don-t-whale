@@ -117,6 +117,10 @@ export default function Posts() {
   const [saving, setSaving] = useState(false)
   const [postToDelete, setPostToDelete] = useState(null)
   const [deleting, setDeleting] = useState(false)
+  const [postToReport, setPostToReport] = useState(null)
+  const [reportReason, setReportReason] = useState('')
+  const [reporting, setReporting] = useState(false)
+  const [reportedPostIds, setReportedPostIds] = useState(() => new Set())
   const [likingId, setLikingId] = useState(null)
   const [openCommentsPostId, setOpenCommentsPostId] = useState(null)
   const [budgetSummary, setBudgetSummary] = useState(null)
@@ -358,6 +362,28 @@ export default function Posts() {
     }
   }
 
+  const closeReport = () => {
+    if (reporting) return
+    setPostToReport(null)
+    setReportReason('')
+  }
+
+  const handleReport = async () => {
+    if (!postToReport || reportReason.trim().length < 3) return
+    setReporting(true)
+    try {
+      await api.post('/reports', { target_type: 'post', target_id: Number(postToReport.id), reason: reportReason.trim() })
+      setReportedPostIds((current) => new Set(current).add(String(postToReport.id)))
+      setPostToReport(null)
+      setReportReason('')
+      showToast('Report submitted for review.')
+    } catch (error) {
+      showToast(error.response?.data?.message || 'Unable to submit report.', 'error')
+    } finally {
+      setReporting(false)
+    }
+  }
+
   return (
     <div className="product-page product-discover mx-auto w-full max-w-[1440px] px-6 pb-16 pt-12 sm:px-10 lg:px-20 lg:pt-14">
       <header className="product-page-header mb-8">
@@ -420,11 +446,10 @@ export default function Posts() {
       ) : (
         <div className="product-post-list space-y-3">
           {posts.map((post) => {
-            const isOwner = user?.id === post.user_id
+            const isOwner = String(user?.id) === String(post.user_id)
             return (
               <Card key={post.id} className="product-post-card p-4 sm:p-5">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                  <span className="product-game-tile" aria-hidden="true">{(post.game_title || post.title).split(/\s+/).map((word) => word[0]).slice(0, 2).join('').toUpperCase()}</span>
                   <div className="min-w-0">
                     <p className="product-game-name">{post.game_title || post.category_name || 'Community'}</p>
                     <div className="flex flex-wrap items-center gap-2">
@@ -495,6 +520,7 @@ export default function Posts() {
                         </Button>
                       </div>
                     )}
+                    {!isOwner && <Button variant="ghost" onClick={() => setPostToReport(post)} disabled={reportedPostIds.has(String(post.id))} className="min-h-9 px-2 py-1.5 text-xs">{reportedPostIds.has(String(post.id)) ? 'Reported' : 'Report post'}</Button>}
                   </div>
                 </div>
                 {post.type === 'evaluation' && (
@@ -522,6 +548,7 @@ export default function Posts() {
       )}
       </div>
       <aside className="product-discover-rail">
+        <div className="product-discover-rail-content">
         <section><h2>Your month at a glance</h2><p>{new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' }).format(new Date())}</p>
           <div className="product-progress"><span style={{ width: `${Math.min(100, Math.max(0, Number(budgetSummary?.percentUsed) || 0))}%` }} /></div>
           <div className="product-budget-line"><strong>₱{Number(budgetSummary?.spent || 0).toLocaleString('en-PH')} spent</strong><span>{budgetSummary?.budget == null ? 'No budget set' : `of ₱${Number(budgetSummary.budget).toLocaleString('en-PH')} budget`}</span></div>
@@ -529,6 +556,7 @@ export default function Posts() {
         <section><h2>Before you buy</h2><h3>The 48-hour pause</h3><p>Save the item today. If you still want it in two days, compare it with your budget.</p><Link to="/wishlist" className="product-rail-button">Open wishlist</Link></section>
         <section><h2>Explore the community</h2><p>Read another player’s experience before deciding what to buy.</p><Link to="/evaluations/new" className="product-rail-button">Write an evaluation</Link></section>
         <p className="product-rail-quote">Small purchases add up. Your future self gets a vote.</p>
+        </div>
       </aside>
       </div>
 
@@ -651,6 +679,13 @@ export default function Posts() {
             />
           </div>
         </form>
+      </Modal>
+
+      <Modal open={Boolean(postToReport)} onClose={closeReport} title="Report post" footer={<><Button variant="secondary" onClick={closeReport} disabled={reporting}>Cancel</Button><Button onClick={handleReport} disabled={reporting || reportReason.trim().length < 3}>{reporting ? 'Sending…' : 'Send report'}</Button></>}>
+        <p className="mb-4 text-sm text-slate-400">{postToReport?.title}</p>
+        <label htmlFor="feed-report-reason" className="text-sm font-semibold text-slate-200">Why are you reporting this post?</label>
+        <textarea id="feed-report-reason" value={reportReason} onChange={(event) => setReportReason(event.target.value)} minLength={3} maxLength={500} rows={4} className="mt-3 w-full rounded-xl border border-slate-700 bg-slate-900 p-3 text-sm text-white" />
+        <p className="mt-2 text-xs text-slate-400">Your reason is shared with moderators. You can report this post once.</p>
       </Modal>
 
       <ConfirmDialog

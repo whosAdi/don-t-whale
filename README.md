@@ -5,10 +5,12 @@ Don't Whale tracks game spending, wishlists, and community discussions. The web 
 ## Firebase project
 
 - Project ID: `domnt-cb6f6`
-- Plan: Spark (free)
+- Plan at the last check: Spark (free)
 - Firestore database: Standard, `asia-southeast1`
-- Authentication: Email/Password
+- Authentication: Email/Password. To use the Google buttons on Log in and Sign up, enable Google under Firebase Authentication → Sign-in method and add the app's domain under Authorized domains.
 - Web app configuration: copy `client/.env.example` to `client/.env`. Firebase web API keys identify a project and are not service account secrets. Keep administrator keys out of the repository.
+
+Google Log in checks for an existing app profile. A new Google account continues through Sign up and must finish editing its profile before entering the main app. Email/password sign-in follows its existing flow.
 
 The November 25, 2026 snapshot imported 24 rows from 16 MySQL tables, plus three public profile documents and three Firebase Authentication accounts. The import verified collection counts. Password hashes were imported into Authentication and were not stored in Firestore. The MySQL source was not changed.
 
@@ -49,23 +51,34 @@ npm run dev -- --mode emulator
 
 The fake demo account `member@example.test` uses password `DemoPass123!`. The emulator database is separate from the live project.
 
+`client/.env` and `client/.env.emulator` are local files ignored by Git. The committed `.env.example` files contain the configuration needed for each mode. The legacy MySQL server uses `server/.env`; keep its database password, JWT secret, and any Firebase service account JSON outside Git. Set `VITE_USE_EMULATORS=true` only for emulator mode. Variables prefixed with `VITE_` are included in the browser build, so never put private keys in them.
+
 ## Verify and deploy
 
 With emulators running, run `npm run test:rules` and `npm run test:flows` from `client/`. The rules test clears emulator Firestore data, so reseed the demo before flow tests. Run `npm run lint` and `npm run build` from `client/` for code checks.
 
-From the repository root, a Firebase CLI session authorized for `domnt-cb6f6` can deploy the reviewed rules, function, and built site together:
+From the repository root, first build the client. With a Firebase CLI session authorized for `domnt-cb6f6`, deploy reviewed Firestore rules separately:
+
+```powershell
+cd client
+npm run build
+cd ..
+./client/node_modules/.bin/firebase deploy --only firestore:rules --project domnt-cb6f6
+```
+
+After upgrading the project to Blaze, the Cloud Function and Firebase Hosting site can be deployed together:
 
 ```powershell
 ./client/node_modules/.bin/firebase deploy --only firestore:rules,functions,hosting --project domnt-cb6f6
 ```
 
-Cloud Functions deployment requires the Firebase Blaze plan. The project was on Spark at the last recorded check, so confirm its current billing plan before deploying. Account deletion and catalog image uploads require this function; local development requires the Functions emulator. Catalog uploads use Multer, accept PNG/JPEG/GIF/WebP up to 400 KiB, and store validated images as data URLs in Firestore catalog records.
+Cloud Functions deployment requires the Firebase Blaze plan. The project was on Spark at the last recorded check. Until the function is deployed, admin account deletion and catalog image uploads cannot complete on the live site. They work locally with the Functions emulator. Post deletion uses Firestore directly and does not require this function. Catalog uploads use Multer, accept PNG/JPEG/GIF/WebP up to 400 KiB, and store validated images as data URLs in Firestore catalog records.
 
 Admin account deletion removes Firebase Authentication, the private user profile, budgets, expenses, wishlists, purchases, and received notifications. Public posts, comments, and moderation records remain for community context and audit history.
 
 ## Whaled purchase pause coach
 
-On an active wishlist item, **Ask Whaled** opens three short reflection questions. Whaled compares the answers with the item's target price, the current monthly budget, and recent spending, then returns a brief tradeoff and next step. It does not record a purchase or change any account data.
+On an active wishlist item, **Ask Whaled** opens a chat that asks three short reflection questions one at a time. Whaled compares the answers with the item's target price, the current monthly budget, and recent spending, then returns a brief tradeoff and next step. It does not record a purchase or change any account data.
 
 Whaled now runs **locally** with Ollama and `llama3.2:3b`; it makes no OpenAI API calls and needs no AI key or Firebase Function. Install [Ollama for Windows](https://ollama.com/download/windows), run `ollama pull llama3.2:3b`, keep Ollama running, and start the client with `npm run dev`. Vite forwards the local `/api/whaled/chat` request to Ollama at `127.0.0.1:11434`. The app still reads the signed-in member's own budget and expenses from Firestore, then sends only totals, the wishlist title and target price, and the three answers to the local model. Whaled is shown only in local development; a site hosted on GitHub Pages cannot use a model running on the developer's computer for other visitors. If Ollama is unavailable, the wishlist remains usable.
 

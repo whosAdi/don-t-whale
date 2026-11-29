@@ -10,10 +10,9 @@
 # Generated or uploaded files
 **/node_modules/
 **/dist/
+.firebase/
 server/uploads/
 server/credentials/
 server/exports/
 .firebase-cli-config/
-firebase-debug.log
-firestore-debug.log
-ui-debug.log
+*.log
