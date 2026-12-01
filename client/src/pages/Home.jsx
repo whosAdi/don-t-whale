@@ -4,11 +4,14 @@ import api from '../api/axios'
 import Button from '../components/ui/Button'
 import Card from '../components/ui/Card'
 import { useAuth } from '../context/useAuth'
+import CompleteProfileCard from '../components/profile/CompleteProfileCard'
+import { needsProfileSetup } from '../utils/profileSetup'
 
 const money = (value) => `₱ ${new Intl.NumberFormat('en-PH', { maximumFractionDigits: 0 }).format(Number(value) || 0)}`
 
 export default function Home() {
   const { user } = useAuth()
+  const [profileCardClosed, setProfileCardClosed] = useState(false)
   const [summary, setSummary] = useState(null)
   const [expenses, setExpenses] = useState([])
   const [wishlist, setWishlist] = useState(null)
@@ -41,6 +44,8 @@ export default function Home() {
   const firstName = user?.username?.split(/[ _-]/)[0] || 'there'
 
   return (
+    <>
+    <CompleteProfileCard open={needsProfileSetup(user) && !profileCardClosed} onClose={() => setProfileCardClosed(true)} />
     <div className="product-page product-home mx-auto w-full max-w-[1440px] px-6 pb-16 pt-12 sm:px-10 lg:px-20 lg:pt-14">
       <h1 className="text-[32px] font-bold leading-tight text-slate-50 sm:text-[40px]">Good to see you, {firstName}.</h1>
       <p className="mt-2 text-base text-slate-400">Your spending and saved ideas, all in one place.</p>
@@ -139,6 +144,7 @@ export default function Home() {
       </div>
       </div>
     </div>
+    </>
   )
 }
 

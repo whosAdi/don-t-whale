@@ -8,10 +8,9 @@ import InlineSpinner from '../components/ui/InlineSpinner'
 import { useToast } from '../context/useToast'
 import { accountStatusMessage } from '../utils/accountStatus'
 import { isSuspended } from '../utils/suspension'
-import { needsProfileSetup } from '../utils/profileSetup'
 
 const homeFor = (user) =>
-  isSuspended(user) || needsProfileSetup(user) ? '/profile/edit' : ['admin', 'moderator'].includes(user?.role) ? '/admin' : '/home'
+  isSuspended(user) ? '/profile/edit' : ['admin', 'moderator'].includes(user?.role) ? '/admin' : '/home'
 
 export default function Login() {
   const { user, loading, login, signInWithGoogle } = useAuth()
@@ -21,6 +20,7 @@ export default function Login() {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [googleBusy, setGoogleBusy] = useState(false)
+  const [showGoogleSignup, setShowGoogleSignup] = useState(false)
   const [notice] = useState(() => sessionStorage.getItem('auth_notice') || '')
   const noticeShown = useRef(false)
 
@@ -55,17 +55,14 @@ export default function Login() {
     }
   }
 
-  const handleGoogle = async () => {
+  const handleGoogle = async (intent = 'signin') => {
     setError('')
     setGoogleBusy(true)
     try {
-      const loggedInUser = await signInWithGoogle({ createAccount: false })
+      const loggedInUser = await signInWithGoogle(intent)
       navigate(homeFor(loggedInUser))
     } catch (err) {
-      if (err.code === 'account/signup-required') {
-        navigate('/register', { replace: true, state: { googleSignup: true } })
-        return
-      }
+      setShowGoogleSignup(err.code === 'account/signup-required')
       const message = err.response?.data?.message || 'Unable to sign in with Google.'
       setError(message)
       if (err.code === 'account/banned' && !noticeShown.current) {
@@ -127,15 +124,19 @@ export default function Login() {
             onChange={handleChange}
             required
           />
+          <div className="text-right text-sm">
+            <Link to="/forgot-password" className="text-teal-300 transition-colors hover:text-teal-200">Forgot password?</Link>
+          </div>
           <Button type="submit" disabled={busy || googleBusy} className="auth-submit mt-2 min-h-[52px] w-full">
             {busy && <InlineSpinner />}
             {busy ? 'Logging in…' : 'Log in'}
           </Button>
         </form>
         <div className="my-5 flex items-center gap-3 text-xs text-slate-400"><span className="h-px flex-1 bg-[#d8ded7]" /><span>or</span><span className="h-px flex-1 bg-[#d8ded7]" /></div>
-        <Button variant="secondary" onClick={handleGoogle} disabled={busy || googleBusy} className="min-h-[52px] w-full">
-          {googleBusy ? 'Connecting to Google…' : 'Continue with Google'}
+        <Button variant="secondary" onClick={() => handleGoogle('signin')} disabled={busy || googleBusy} className="min-h-[52px] w-full">
+          {googleBusy ? 'Connecting to Google…' : 'Sign in with Google'}
         </Button>
+        {showGoogleSignup && <Button variant="primary" onClick={() => handleGoogle('signup')} disabled={busy || googleBusy} className="mt-3 min-h-[52px] w-full">Sign up with Google</Button>}
         <p className="mt-6 text-center text-sm text-slate-400">
           No account?{' '}
           <Link to="/register" className="text-teal-300 transition-colors hover:text-teal-200">

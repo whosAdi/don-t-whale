@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
+import { sendPasswordResetEmail } from 'firebase/auth'
 import { Link, useNavigate } from 'react-router-dom'
 import api from '../api/axios'
+import { firebaseAuth } from '../api/firebase'
 import Button from '../components/ui/Button'
 import Card from '../components/ui/Card'
 import Input from '../components/ui/Input'
@@ -28,8 +30,8 @@ export default function EditProfile() {
   const [profileBusy, setProfileBusy] = useState(false)
   const [avatarBusy, setAvatarBusy] = useState(false)
   const [passwordBusy, setPasswordBusy] = useState(false)
+  const [passwordEmailSent, setPasswordEmailSent] = useState(false)
   const [avatarFile, setAvatarFile] = useState(null)
-  const [passwords, setPasswords] = useState({ currentPassword: '', newPassword: '' })
   const avatarInputRef = useRef(null)
   const [clock, setClock] = useState(null)
 
@@ -112,11 +114,19 @@ export default function EditProfile() {
     event.preventDefault()
     setPasswordBusy(true)
     try {
-      const response = await api.patch('/profile/me/password', passwords)
-      setPasswords({ currentPassword: '', newPassword: '' })
-      showToast(response.data.message || 'Password changed.')
+      const email = firebaseAuth?.currentUser?.email
+      if (!email) throw new Error('Your account email is unavailable. Please sign in again.')
+      await sendPasswordResetEmail(firebaseAuth, email)
+      setPasswordEmailSent(true)
     } catch (error) {
-      showToast(error.response?.data?.message || 'Unable to change your password.', 'error')
+      const message = error.code === 'auth/too-many-requests'
+        ? 'Too many requests. Please wait a while and try again.'
+        : error.code === 'auth/network-request-failed'
+          ? 'Unable to connect. Please check your connection and try again.'
+          : error.message === 'Your account email is unavailable. Please sign in again.'
+            ? error.message
+            : 'Unable to send the verification email. Please try again.'
+      showToast(message, 'error')
     } finally {
       setPasswordBusy(false)
     }
@@ -247,30 +257,13 @@ export default function EditProfile() {
 
         {!settingUp && <Card className="p-6 lg:col-start-2">
           <h2 className="text-lg font-semibold text-white">Change password</h2>
-          <form onSubmit={handlePasswordSubmit} className="mt-5 space-y-4">
-            <Input
-              label="Current password"
-              type="password"
-              autoComplete="current-password"
-              value={passwords.currentPassword}
-              onChange={(event) =>
-                setPasswords((current) => ({ ...current, currentPassword: event.target.value }))
-              }
-              required
-            />
-            <Input
-              label="New password"
-              type="password"
-              autoComplete="new-password"
-              minLength={8}
-              value={passwords.newPassword}
-              onChange={(event) =>
-                setPasswords((current) => ({ ...current, newPassword: event.target.value }))
-              }
-              required
-            />
+          <p className="mt-2 text-sm text-slate-400">We’ll email a verification link to your account address. Open it to set a new password.</p>
+          {passwordEmailSent && (
+            <p role="status" className="mt-4 text-sm text-teal-300">Verification email sent. Check your inbox and spam folder.</p>
+          )}
+          <form onSubmit={handlePasswordSubmit} className="mt-5">
             <Button type="submit" variant="secondary" disabled={passwordBusy}>
-              {passwordBusy ? 'Changing…' : 'Change password'}
+              {passwordBusy ? 'Sending…' : passwordEmailSent ? 'Resend verification email' : 'Email verification link'}
             </Button>
           </form>
         </Card>}

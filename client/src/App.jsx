@@ -4,6 +4,7 @@ import AdminRoute from './routes/AdminRoute'
 import ProtectedRoute from './routes/ProtectedRoute'
 import Landing from './pages/Landing'
 import Login from './pages/Login'
+import ForgotPassword from './pages/ForgotPassword'
 import Register from './pages/Register'
 import Home from './pages/Home'
 import EditProfile from './pages/EditProfile'
@@ -24,15 +25,16 @@ import NewPost from './pages/NewPost'
 import EditPost from './pages/EditPost'
 import Forbidden from './pages/Forbidden'
 import NotFound from './pages/NotFound'
+import Members from './pages/Members'
+import Messages from './pages/Messages'
 import { useAuth } from './context/useAuth'
 import { isSuspended } from './utils/suspension'
-import { needsProfileSetup } from './utils/profileSetup'
 import PageTransition from './components/ui/PageTransition'
 
 export default function App() {
   const { user } = useAuth()
   const location = useLocation()
-  if ((isSuspended(user) || needsProfileSetup(user)) && location.pathname !== '/profile/edit') {
+  if (isSuspended(user) && location.pathname !== '/profile/edit') {
     return <Navigate to="/profile/edit" replace />
   }
   return (
@@ -42,6 +44,7 @@ export default function App() {
       <Route element={<MainLayout />}>
         <Route path="/" element={<Landing />} />
         <Route path="/login" element={<Login />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/register" element={<Register />} />
         <Route path="/users/:username" element={isSuspended(user) ? <Navigate to="/profile/edit" replace /> : <PublicProfile />} />
         <Route path="/403" element={<Forbidden />} />
@@ -97,6 +100,8 @@ export default function App() {
         <Route path="/evaluations/new" element={<ProtectedRoute><NewPost evaluation /></ProtectedRoute>} />
         <Route path="/posts/:id" element={<ProtectedRoute><PostDetail /></ProtectedRoute>} />
         <Route path="/posts/:id/edit" element={<ProtectedRoute><EditPost /></ProtectedRoute>} />
+        <Route path="/members" element={<ProtectedRoute><Members /></ProtectedRoute>} />
+        <Route path="/messages" element={<ProtectedRoute><Messages /></ProtectedRoute>} />
         <Route path="/history" element={<ProtectedRoute><PurchaseHistory /></ProtectedRoute>} />
         <Route path="/reports" element={<ProtectedRoute><SpendingInsights /></ProtectedRoute>} />
         <Route path="/notifications" element={<ProtectedRoute><Notifications /></ProtectedRoute>} />

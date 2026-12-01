@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import Button from '../components/ui/Button'
 import Card from '../components/ui/Card'
+import WhaleMoneyScene from '../components/landing/WhaleMoneyScene'
 import { useAuth } from '../context/useAuth'
 
 const steps = [
@@ -9,21 +10,16 @@ const steps = [
   ['03', 'Ask before you buy', 'Buy, wait, or save with community insight.'],
 ]
 
-const gameArt = [
-  ['VALORANT', 'https://cmsassets.rgpub.io/sanity/images/dsfx7636/news_live/8f0df8efd5b986039cd37a4d5f3bf31b815d0c54-3840x2160.jpg'],
-  ['ELDEN RING', 'https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1245620/header.jpg'],
-  ['Stardew Valley', 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/413150/header.jpg'],
-]
-
 export default function Landing() {
   const { user, loading } = useAuth()
 
   return (
     <div className="landing-page relative isolate w-full flex-1 overflow-hidden">
-    <div className="landing-enter relative z-10 mx-auto w-full max-w-[390px] px-6 pb-8 pt-7 md:hidden">
-      <h1 className="font-display text-[28px] font-bold leading-tight text-slate-50">Think before you whale.</h1>
-      <p className="mt-5 max-w-[300px] text-base leading-5 text-slate-400">Enjoy the games you love. Keep your money goals in the picture.</p>
-      <Button as={Link} to={user ? '/home' : '/register'} disabled={loading} className="mt-5 h-[100px] min-w-[118px]">Get started</Button>
+    <div className="landing-mobile landing-enter relative z-10 mx-auto w-full max-w-[390px] px-6 pb-8 pt-8 sm:max-w-[600px] sm:pt-12 lg:hidden">
+      <h1 className="font-display text-[clamp(1.75rem,6vw,2.75rem)] font-bold leading-tight text-slate-50">Think before you whale.</h1>
+      <p className="mt-5 max-w-[460px] text-base leading-6 text-slate-400">Enjoy the games you love. Keep your money goals in the picture.</p>
+      <Button as={Link} to={user ? '/home' : '/register'} disabled={loading} className="mt-6 w-full sm:w-auto">{user ? 'Go to dashboard' : 'Get started'}</Button>
+      <WhaleMoneyScene />
       <Card as="section" className="mt-5 p-[18px]">
         <h2 className="text-xl font-bold text-slate-50">A calmer way to spend</h2>
         <div className="mt-4 space-y-4 text-sm text-slate-100">
@@ -33,7 +29,7 @@ export default function Landing() {
         </div>
       </Card>
     </div>
-    <div className="landing-desktop relative z-10 mx-auto hidden w-full md:grid">
+    <div className="landing-desktop relative z-10 mx-auto hidden w-full lg:grid">
       <section className="landing-hero">
         <div className="landing-hero-copy">
           <p className="landing-enter mb-6 inline-flex rounded-full border border-teal-400/20 bg-teal-400/10 px-3 py-1.5 text-xs font-semibold text-teal-200">Your gaming money, in perspective</p>
@@ -47,12 +43,7 @@ export default function Landing() {
             <a href="#how-it-works" className="inline-flex min-h-11 items-center text-sm font-semibold text-slate-200 hover:text-teal-300">See how it works <span aria-hidden="true" className="ml-2">↓</span></a>
           </div>
         </div>
-        <div className="landing-hero-art" aria-label="Games enjoyed by the community">
-          {gameArt.map(([title, src], index) => <figure className={`landing-game landing-game-${index + 1}`} key={title}>
-            <img src={src} alt={`${title} game artwork`} loading="eager" decoding="async" />
-            <figcaption>{title}</figcaption>
-          </figure>)}
-        </div>
+        <div className="landing-hero-art"><WhaleMoneyScene /></div>
       </section>
 
       <section id="how-it-works" aria-label="How it works" className="landing-how landing-enter landing-delay-4">

@@ -63,12 +63,13 @@ export default function WhaledChat({ item, onClose }) {
         <span className="whaled-chat-avatar" aria-hidden="true">W</span>
         <div className="whaled-chat-heading">
           <strong>Whaled</strong>
-          <span>Purchase pause coach · local Llama</span>
+          <span>Purchase pause coach · Gemini</span>
         </div>
         <button type="button" className="whaled-chat-close" onClick={onClose} aria-label="Close Whaled chat">×</button>
       </header>
 
       <div className="whaled-chat-subject">Thinking about <strong>{item.title}</strong></div>
+      <p className="px-4 py-2 text-xs text-slate-500">Your answers and spending totals go to Gemini. Google may use free-tier content to improve its products.</p>
 
       <div ref={transcriptRef} className="whaled-chat-transcript" role="log" aria-live="polite" aria-relevant="additions">
         <div className="whaled-chat-row whaled-chat-row--coach">

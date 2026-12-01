@@ -6,6 +6,7 @@ import {
 import { notificationSummary } from './firestoreNotices'
 import { buildProfileActivity } from '../utils/profileActivity'
 import { canUseApp, isSuspended } from '../utils/suspension'
+import { needsProfileSetup } from '../utils/profileSetup'
 
 const invalid = (message) => { throw new Error(message) }
 
@@ -45,8 +46,8 @@ export async function updateOwnProfile(body) {
     fields.username = name
   }
   const batch = writeBatch(firestore)
-  const privateFields = user.onboarding_complete === false
-    ? { ...fields, onboarding_complete: true }
+  const privateFields = needsProfileSetup(user)
+    ? { ...fields, profile_completed: true, ...(user.onboarding_complete === false ? { onboarding_complete: true } : {}) }
     : fields
   batch.update(ref('users', firebaseAuth.currentUser.uid), privateFields)
   batch.update(ref('public_profiles', firebaseAuth.currentUser.uid), fields)

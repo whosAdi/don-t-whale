@@ -117,6 +117,37 @@ test('public profile is readable without login, private account is not', async (
   await assertFails(getDoc(doc(anonymous, 'users', '2')))
 })
 
+test('members can follow another active member but cannot follow themselves or edit someone else’s follow', async () => {
+  const member = db('2', 'b@example.com')
+  await env.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), 'public_profiles', '1'), { id: 1, username: 'admin', status: 'active' })
+  })
+  const follow = { follower_id: '2', following_id: '1', created_at: '2026-12-02 10:00:00' }
+  await assertSucceeds(setDoc(doc(member, 'follows', '2:1'), follow))
+  await assertSucceeds(getDocs(query(collection(member, 'follows'), where('follower_id', '==', '2'))))
+  await assertFails(setDoc(doc(member, 'follows', '2:2'), { ...follow, following_id: '2' }))
+  await assertFails(setDoc(doc(member, 'follows', '1:2'), { ...follow, follower_id: '1', following_id: '2' }))
+  await assertFails(deleteDoc(doc(db('4', 'd@example.com'), 'follows', '2:1')))
+  await assertSucceeds(deleteDoc(doc(member, 'follows', '2:1')))
+})
+
+test('only message participants can read a conversation and only the sender can write to it', async () => {
+  const member = db('2', 'b@example.com')
+  await env.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), 'public_profiles', '1'), { id: 1, username: 'admin', status: 'active' })
+  })
+  const message = { sender_id: '2', recipient_id: '1', participants: ['1', '2'], body: 'Hello', created_at: '2026-12-02 10:00:00' }
+  await assertSucceeds(setDoc(doc(member, 'direct_messages', 'message-1'), message))
+  await assertSucceeds(getDoc(doc(db('1', 'a@example.com'), 'direct_messages', 'message-1')))
+  await assertSucceeds(getDocs(query(collection(member, 'direct_messages'), where('participants', 'array-contains', '2'))))
+  await assertFails(getDoc(doc(db('4', 'd@example.com'), 'direct_messages', 'message-1')))
+  await assertFails(getDocs(collection(member, 'direct_messages')))
+  await assertFails(setDoc(doc(member, 'direct_messages', 'message-2'), { ...message, sender_id: '1' }))
+  await assertFails(setDoc(doc(member, 'direct_messages', 'message-3'), { ...message, participants: ['2', '4'] }))
+  await assertFails(setDoc(doc(member, 'direct_messages', 'message-4'), { ...message, body: '' }))
+  await assertFails(updateDoc(doc(member, 'direct_messages', 'message-1'), { body: 'Changed' }))
+})
+
 test('new users can create their own profile without assigning a staff role', async () => {
   const newcomer = db('new-uid', 'new@example.com')
   await assertFails(setDoc(doc(newcomer, 'users', 'new-uid'), {
@@ -134,7 +165,7 @@ test('a new Google user can complete profile setup only once', async () => {
   const newcomer = db('google-uid', 'google@example.com')
   await assertSucceeds(setDoc(doc(newcomer, 'users', 'google-uid'), {
     id: 'google-uid', username: 'Google player', email: 'google@example.com',
-    role: 'user', status: 'active', onboarding_complete: false,
+    role: 'user', status: 'active', onboarding_complete: false, profile_completed: false,
   }))
   await assertSucceeds(setDoc(doc(newcomer, 'public_profiles', 'google-uid'), {
     id: 'google-uid', username: 'Google player', status: 'active',
@@ -144,14 +175,14 @@ test('a new Google user can complete profile setup only once', async () => {
   }))
   const batch = writeBatch(newcomer)
   batch.update(doc(newcomer, 'users', 'google-uid'), {
-    username: 'My gamer tag', onboarding_complete: true,
+    username: 'My gamer tag', onboarding_complete: true, profile_completed: true,
   })
   batch.update(doc(newcomer, 'public_profiles', 'google-uid'), {
     username: 'My gamer tag',
   })
   await assertSucceeds(batch.commit())
   await assertFails(updateDoc(doc(newcomer, 'users', 'google-uid'), {
-    onboarding_complete: false,
+    profile_completed: false,
   }))
 })
 

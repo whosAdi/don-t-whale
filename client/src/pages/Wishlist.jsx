@@ -301,9 +301,9 @@ export default function Wishlist() {
                         </p>
                       </div>
                       <div className="flex flex-wrap gap-2 sm:justify-end">
-                        {import.meta.env.DEV && <Button variant="secondary" onClick={() => openCoach(item)}>
+                        <Button variant="secondary" onClick={() => openCoach(item)}>
                           Ask Whaled
-                        </Button>}
+                        </Button>
                         <Button
                           onClick={() => {
                             setPurchaseItem(item)

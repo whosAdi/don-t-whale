@@ -17,6 +17,7 @@ import {
 } from './firestoreAdmin'
 import { spendingReport } from './firestoreReports'
 import { notificationSummary } from './firestoreNotices'
+import { followMember, followSummary, listDirectMessages, listMembers, sendDirectMessage, unfollowMember } from './firestoreSocial'
 
 function route(path) {
   return path.split('?')[0].split('/').filter(Boolean).map(decodeURIComponent)
@@ -26,6 +27,16 @@ async function dispatch(method, path, body, options) {
   const parts = route(path)
   const [root, first, second, third, fourth] = parts
   const params = options?.params || {}
+  if (root === 'members' && method === 'get') return listMembers()
+  if (root === 'social' && first && second === 'follows' && method === 'get') return followSummary(first)
+  if (root === 'social' && first && second === 'follow') {
+    if (method === 'post') return followMember(first)
+    if (method === 'delete') return unfollowMember(first)
+  }
+  if (root === 'messages' && !first) {
+    if (method === 'get') return listDirectMessages()
+    if (method === 'post') return sendDirectMessage(body)
+  }
   if (root === 'budget' && first === 'current') {
     if (method === 'get') return budgetSummary(params.month)
     if (method === 'put') return setBudget(body.amount)

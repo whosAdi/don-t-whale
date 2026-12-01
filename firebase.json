@@ -5,12 +5,14 @@
   "functions": { "source": "server/functions" },
   "emulators": {
     "firestore": { "host": "127.0.0.1", "port": 8080 },
-    "auth": { "host": "127.0.0.1", "port": 9099 }
+    "auth": { "host": "127.0.0.1", "port": 9099 },
+    "functions": { "host": "127.0.0.1", "port": 5001 }
   },
   "hosting": {
     "public": "client/dist",
     "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
     "rewrites": [
+      { "source": "/api/auth/google/**", "function": { "functionId": "googleAuthApi", "region": "us-central1" } },
       { "source": "/api/admin/account-deletion/**", "function": { "functionId": "adminApi", "region": "us-central1" } },
       { "source": "/api/admin/catalog-images", "function": { "functionId": "adminApi", "region": "us-central1" } },
       { "source": "**", "destination": "/index.html" }

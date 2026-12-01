@@ -1,8 +1,8 @@
 import { account, own, sameId } from './firestoreStore'
-import { buildCoachContext, buildOllamaRequest, parseCoachResponse } from '../utils/whaled'
+import { firebaseAuth } from './firebase'
+import { buildCoachContext, parseCoachResponse } from '../utils/whaled'
 
-export async function askWhaled(item, answers, { getAccount = account, getOwn = own, fetchImpl = fetch } = {}) {
-  if (!import.meta.env.DEV) throw new Error('Whaled runs only in local development.')
+export async function askWhaled(item, answers, { getAccount = account, getOwn = own, getToken = () => firebaseAuth?.currentUser?.getIdToken(), fetchImpl = fetch } = {}) {
   const member = await getAccount()
   if (!item || !sameId(item.user_id, member.id) || item.status !== 'wishlist') {
     throw new Error('Wishlist item not found.')
@@ -16,23 +16,22 @@ export async function askWhaled(item, answers, { getAccount = account, getOwn = 
   }
   const [budgets, expenses] = await Promise.all([getOwn('budgets'), getOwn('expenses')])
   const context = buildCoachContext(item, budgets, expenses)
+  const token = await getToken()
+  if (!token) throw new Error('Please log in again to use Whaled.')
   let response
   try {
     response = await fetchImpl('/api/whaled/chat', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(buildOllamaRequest(context, cleaned)),
-      signal: AbortSignal.timeout(180000),
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ kind: 'coach', context, answers: cleaned }),
+      signal: AbortSignal.timeout(60000),
     })
   } catch {
-    throw new Error('Whaled could not reach Ollama. Start Ollama on this computer and try again.')
+    throw new Error('Whaled could not reach the coaching service. Please try again.')
   }
   if (!response.ok) {
     const error = await response.json().catch(() => ({}))
-    if (response.status === 404 || String(error.error || '').includes('not found')) {
-      throw new Error('Llama is not installed. Run: ollama pull llama3.2:3b')
-    }
-    throw new Error('Whaled could not respond. Check that Ollama is running and try again.')
+    throw new Error(error.error || 'Whaled could not respond. Please try again.')
   }
   return parseCoachResponse(await response.json())
 }

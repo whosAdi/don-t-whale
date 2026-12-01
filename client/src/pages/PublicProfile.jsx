@@ -28,6 +28,9 @@ export default function PublicProfile() {
   const [spending, setSpending] = useState(null)
   const [spendingError, setSpendingError] = useState('')
   const [loadedSpendingUsername, setLoadedSpendingUsername] = useState(null)
+  const [follow, setFollow] = useState(null)
+  const [followBusy, setFollowBusy] = useState(false)
+  const [followError, setFollowError] = useState('')
 
   useEffect(() => {
     let active = true
@@ -83,6 +86,30 @@ export default function PublicProfile() {
     return () => { active = false }
   }, [username, user?.username])
 
+  useEffect(() => {
+    if (!viewerId || !profile?.id) return
+    let active = true
+    api.get(`/social/${encodeURIComponent(profile.id)}/follows`)
+      .then((response) => { if (active) { setFollow({ ...response.data.data, targetId: String(profile.id) }); setFollowError('') } })
+      .catch((requestError) => { if (active) setFollowError(requestError.response?.data?.message || 'Unable to load follows.') })
+    return () => { active = false }
+  }, [profile?.id, viewerId])
+
+  const visibleFollow = follow?.targetId === String(profile?.id) ? follow : null
+  const toggleFollow = async () => {
+    setFollowBusy(true)
+    try {
+      const path = `/social/${encodeURIComponent(profile.id)}/follow`
+      const response = visibleFollow?.isFollowing ? await api.delete(path) : await api.post(path)
+      setFollow({ ...response.data.data, targetId: String(profile.id) })
+      setFollowError('')
+    } catch (requestError) {
+      setFollowError(requestError.response?.data?.message || 'Unable to update follow.')
+    } finally {
+      setFollowBusy(false)
+    }
+  }
+
   const isLoading = loading || loadedUsername !== username
   const isOwnProfile = user?.username === profile?.username
   const percent = spending?.percentUsed == null ? null : Math.round(spending.percentUsed)
@@ -122,10 +149,15 @@ export default function PublicProfile() {
                   {profile.username.slice(0, 1).toUpperCase()}
                 </div>
               )}
-              {user?.username === profile.username && <Button as={Link} to="/profile/edit" className="sm:mb-1">Edit profile</Button>}
+              {isOwnProfile ? <Button as={Link} to="/profile/edit" className="sm:mb-1">Edit profile</Button> : user && <div className="flex flex-wrap gap-2 sm:mb-1">
+                <Button onClick={toggleFollow} disabled={!visibleFollow || followBusy} variant={visibleFollow?.isFollowing ? 'secondary' : 'primary'}>{visibleFollow?.isFollowing ? 'Following' : 'Follow'}</Button>
+                <Button as={Link} to={`/messages?with=${encodeURIComponent(profile.id)}`} variant="secondary">Message</Button>
+              </div>}
             </div>
             <p className="mt-5 text-sm font-medium text-teal-300">Community member</p>
             <h1 className="mt-1 text-3xl font-bold text-white">{profile.username}</h1>
+            {user && <p className="mt-3 text-sm text-slate-400"><span className="font-semibold text-slate-100">{visibleFollow?.followerCount ?? '—'}</span> followers · <span className="font-semibold text-slate-100">{visibleFollow?.followingCount ?? '—'}</span> following</p>}
+            {followError && <p role="alert" className="mt-2 text-sm text-rose-300">{followError}</p>}
             {profile.preferred_platform && (
               <p className="mt-3 text-sm text-slate-400">
                 Plays on <span className="text-slate-200">{profile.preferred_platform}</span>

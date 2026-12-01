@@ -1,10 +1,9 @@
 import { describe, expect, test } from 'vitest'
-import { buildCoachContext, buildOllamaRequest, parseCoachResponse } from '../src/utils/whaled'
+import { buildCoachContext, parseCoachResponse } from '../src/utils/whaled'
 
 const now = new Date('2026-11-28T12:00:00Z')
-const answers = { why: 'Friends want to play', when: 'Next weekend', tradeoff: 'Wait on another game' }
 
-describe('local Whaled coach', () => {
+describe('Whaled coach', () => {
   test('summarizes the target, monthly budget, and recent expenses without sending records', () => {
     const context = buildCoachContext(
       { title: 'Game', target_price: 600 },
@@ -22,18 +21,10 @@ describe('local Whaled coach', () => {
     })
   })
 
-  test('builds a nonstreaming local Llama request with a structured response schema', () => {
-    const request = buildOllamaRequest({ item: 'Game', targetPrice: 600 }, answers)
-    expect(request.model).toBe('llama3.2:3b')
-    expect(request.stream).toBe(false)
-    expect(request.format.required).toEqual(['reflection', 'tradeoff', 'next_step'])
-    expect(request.messages[1].content).toContain('Friends want to play')
-  })
-
   test('accepts a valid response and rejects incomplete text', () => {
-    expect(parseCoachResponse({ message: { content: JSON.stringify({ reflection: 'Pause.', tradeoff: 'Costs ₱600.', next_step: 'Wait a week.' }) } })).toEqual({
+    expect(parseCoachResponse({ reflection: 'Pause.', tradeoff: 'Costs ₱600.', next_step: 'Wait a week.' })).toEqual({
       reflection: 'Pause.', tradeoff: 'Costs ₱600.', next_step: 'Wait a week.',
     })
-    expect(() => parseCoachResponse({ message: { content: '{"reflection":"Only one field"}' } })).toThrow('incomplete')
+    expect(() => parseCoachResponse({ reflection: 'Only one field' })).toThrow('incomplete')
   })
 })

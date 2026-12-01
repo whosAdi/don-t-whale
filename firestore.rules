@@ -84,10 +84,13 @@ service cloud.firestore {
         !('password_hash' in request.resource.data);
       allow update: if signedIn() && (
         (profileMember() && request.auth.uid == uid &&
-          changed().hasOnly(['username', 'bio', 'preferred_platform', 'avatar', 'onboarding_complete']) &&
+          changed().hasOnly(['username', 'bio', 'preferred_platform', 'avatar', 'onboarding_complete', 'profile_completed']) &&
           (!changed().hasAny(['onboarding_complete']) ||
             (resource.data.get('onboarding_complete', true) == false &&
              request.resource.data.onboarding_complete == true)) &&
+          (!changed().hasAny(['profile_completed']) ||
+            (resource.data.get('profile_completed', true) == false &&
+             request.resource.data.profile_completed == true)) &&
           request.resource.data.role == resource.data.role &&
           request.resource.data.status == resource.data.status &&
           request.resource.data.email == resource.data.email) ||
@@ -124,6 +127,40 @@ service cloud.firestore {
             request.resource.data.get('suspended_until', null) == null))
       );
       allow delete: if false;
+    }
+
+    match /follows/{id} {
+      allow read: if member();
+      allow create: if member() &&
+        request.resource.data.keys().hasOnly(['follower_id', 'following_id', 'created_at']) &&
+        request.resource.data.follower_id == request.auth.uid &&
+        request.resource.data.following_id is string &&
+        request.resource.data.following_id != request.auth.uid &&
+        id == request.auth.uid + ':' + request.resource.data.following_id &&
+        request.resource.data.created_at is string &&
+        exists(/databases/$(database)/documents/public_profiles/$(request.resource.data.following_id)) &&
+        get(/databases/$(database)/documents/public_profiles/$(request.resource.data.following_id)).data.status == 'active';
+      allow update: if false;
+      allow delete: if member() && resource.data.follower_id == request.auth.uid;
+    }
+
+    match /direct_messages/{id} {
+      allow get, list: if member() && request.auth.uid in resource.data.participants;
+      allow create: if member() &&
+        request.resource.data.keys().hasOnly(['sender_id', 'recipient_id', 'participants', 'body', 'created_at']) &&
+        request.resource.data.sender_id == request.auth.uid &&
+        request.resource.data.recipient_id is string &&
+        request.resource.data.recipient_id != request.auth.uid &&
+        request.resource.data.participants is list &&
+        request.resource.data.participants.size() == 2 &&
+        request.resource.data.participants.hasAll([request.auth.uid, request.resource.data.recipient_id]) &&
+        request.resource.data.body is string &&
+        request.resource.data.body.size() > 0 &&
+        request.resource.data.body.size() <= 2000 &&
+        request.resource.data.created_at is string &&
+        exists(/databases/$(database)/documents/public_profiles/$(request.resource.data.recipient_id)) &&
+        get(/databases/$(database)/documents/public_profiles/$(request.resource.data.recipient_id)).data.status == 'active';
+      allow update, delete: if false;
     }
 
     match /budgets/{id} {

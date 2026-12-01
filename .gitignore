@@ -3,6 +3,7 @@
 **/.env.*
 !**/.env.example
 !**/.env.emulator.example
+**/.secret.local
 
 # Local tooling configuration
 .devin/config.local.json

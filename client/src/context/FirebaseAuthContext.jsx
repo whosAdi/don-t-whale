@@ -24,6 +24,7 @@ const safeUser = (account) => ({
     role: account.role,
     status: account.status,
     onboarding_complete: account.onboarding_complete,
+    profile_completed: account.profile_completed,
     suspended_until: account.suspended_until || null,
     avatar: account.avatar,
 })
@@ -140,7 +141,7 @@ export function AuthProvider({ children }) {
             credential = await createUserWithEmailAndPassword(firebaseAuth, email, password)
             const uid = credential.user.uid
             await updateProfile(credential.user, { displayName: name })
-            const account = { id: uid, username: name, email: credential.user.email, role: 'user', status: 'active', avatar: null, bio: null, preferred_platform: null, created_at: new Date().toISOString() }
+            const account = { id: uid, username: name, email: credential.user.email, role: 'user', status: 'active', profile_completed: true, avatar: null, bio: null, preferred_platform: null, created_at: new Date().toISOString() }
             const batch = writeBatch(firestore)
             batch.set(doc(firestore, 'users', uid), account)
             batch.set(doc(firestore, 'public_profiles', uid), {
@@ -161,10 +162,11 @@ export function AuthProvider({ children }) {
         }
     }
 
-    const signInWithGoogle = async ({ createAccount = true } = {}) => {
+    const signInWithGoogle = async (intent) => {
         loggingInRef.current = true
         let credential
         try {
+            if (!['signin', 'signup'].includes(intent)) throw new Error('Invalid Google authentication request.')
             credential = await signInWithPopup(firebaseAuth, new GoogleAuthProvider())
             const googleUser = credential.user
             if (!googleUser.email) throw new Error('Your Google account did not provide an email address.')
@@ -175,21 +177,24 @@ export function AuthProvider({ children }) {
                 denial.code = account.status === 'banned' ? 'account/banned' : 'account/unavailable'
                 throw denial
             }
-            if (!account && !createAccount) {
-                if (getAdditionalUserInfo(credential)?.isNewUser) {
-                    await deleteUser(googleUser).catch(() => {})
-                }
-                const signUpRequired = new Error('This Google account has no Don’t Whale profile yet. Sign up to continue.')
-                signUpRequired.code = 'account/signup-required'
-                throw signUpRequired
+            if (intent === 'signin' && !account) {
+                if (getAdditionalUserInfo(credential)?.isNewUser) await deleteUser(googleUser).catch(() => {})
+                const denial = new Error('No account found for this Google email. Please sign up first.')
+                denial.code = 'account/signup-required'
+                throw denial
+            }
+            if (intent === 'signup' && account) {
+                const denial = new Error('Account already exists, please sign in')
+                denial.code = 'account/already-exists'
+                throw denial
             }
             if (!account) {
                 const name = googleUsername(googleUser.displayName, googleUser.email, googleUser.uid)
-                account = { id: googleUser.uid, username: name, email: googleUser.email, role: 'user', status: 'active', onboarding_complete: false, avatar: null, bio: null, preferred_platform: null, created_at: new Date().toISOString() }
+                account = { id: googleUser.uid, username: name, email: googleUser.email, role: 'user', status: 'active', profile_completed: false, onboarding_complete: false, avatar: googleUser.photoURL || null, bio: null, preferred_platform: null, created_at: new Date().toISOString() }
                 const batch = writeBatch(firestore)
                 batch.set(doc(firestore, 'users', googleUser.uid), account)
                 batch.set(doc(firestore, 'public_profiles', googleUser.uid), {
-                    id: googleUser.uid, username: name, avatar: null, bio: null, preferred_platform: null, status: 'active',
+                    id: googleUser.uid, username: name, avatar: account.avatar, bio: null, preferred_platform: null, status: 'active',
                 })
                 await batch.commit()
             }

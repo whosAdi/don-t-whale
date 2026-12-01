@@ -1,19 +1,17 @@
 import { useState } from 'react'
-import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
 import Button from '../components/ui/Button'
 import Card from '../components/ui/Card'
 import Input from '../components/ui/Input'
 import { useAuth } from '../context/useAuth'
 import { isSuspended } from '../utils/suspension'
-import { needsProfileSetup } from '../utils/profileSetup'
 
 const homeFor = (user) =>
-  isSuspended(user) || needsProfileSetup(user) ? '/profile/edit' : ['admin', 'moderator'].includes(user?.role) ? '/admin' : '/home'
+  isSuspended(user) ? '/profile/edit' : ['admin', 'moderator'].includes(user?.role) ? '/admin' : '/home'
 
 export default function Register() {
   const { user, loading, register, signInWithGoogle } = useAuth()
   const navigate = useNavigate()
-  const location = useLocation()
   const [form, setForm] = useState({ username: '', email: '', password: '' })
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -43,7 +41,7 @@ export default function Register() {
     setError('')
     setGoogleBusy(true)
     try {
-      const newUser = await signInWithGoogle()
+      const newUser = await signInWithGoogle('signup')
       navigate(homeFor(newUser))
     } catch (err) {
       setError(err.response?.data?.message || 'Unable to continue with Google.')
@@ -54,7 +52,7 @@ export default function Register() {
 
   const googleButton = (
     <Button variant="secondary" onClick={handleGoogle} disabled={busy || googleBusy} className="min-h-[52px] w-full">
-      {googleBusy ? 'Connecting to Google…' : 'Continue with Google'}
+      {googleBusy ? 'Connecting to Google…' : 'Sign up with Google'}
     </Button>
   )
 
@@ -74,14 +72,6 @@ export default function Register() {
       <Card as="section" className="auth-form-card w-full max-w-[520px] p-6 sm:p-8">
         <h2 className="text-xl font-bold text-white">Create your account</h2>
         <p className="mt-2 text-sm text-slate-400">It takes just a minute to get started.</p>
-        {location.state?.googleSignup && (
-          <>
-            <p role="status" className="mt-4 rounded-xl border border-teal-400/30 bg-teal-400/10 px-3.5 py-2.5 text-sm text-[#1b292d]">
-              No profile was found for that Google account. Continue with Google to sign up.
-            </p>
-            <div className="mt-4">{googleButton}</div>
-          </>
-        )}
         {error && (
           <p
             role="alert"
@@ -90,7 +80,6 @@ export default function Register() {
             {error}
           </p>
         )}
-        {location.state?.googleSignup && <div className="mt-5 flex items-center gap-3 text-xs text-slate-400"><span className="h-px flex-1 bg-[#d8ded7]" /><span>or sign up with email</span><span className="h-px flex-1 bg-[#d8ded7]" /></div>}
         <form onSubmit={handleSubmit} className="mt-5 space-y-4">
           <Input
             label="Display name"
@@ -129,10 +118,10 @@ export default function Register() {
             {busy ? 'Creating account…' : 'Create account'}
           </Button>
         </form>
-        {!location.state?.googleSignup && <>
+        <>
           <div className="my-5 flex items-center gap-3 text-xs text-slate-400"><span className="h-px flex-1 bg-[#d8ded7]" /><span>or</span><span className="h-px flex-1 bg-[#d8ded7]" /></div>
           {googleButton}
-        </>}
+        </>
         <p className="mt-6 text-center text-sm text-slate-400">
           Already have an account?{' '}
           <Link to="/login" className="text-teal-300 transition-colors hover:text-teal-200">

@@ -3,7 +3,6 @@ import { useAuth } from '../../context/useAuth'
 import NotificationBell from './NotificationBell'
 import Avatar from '../ui/Avatar'
 import { isSuspended } from '../../utils/suspension'
-import { needsProfileSetup } from '../../utils/profileSetup'
 import useLogout from '../../hooks/useLogout'
 import InlineSpinner from '../ui/InlineSpinner'
 
@@ -15,7 +14,7 @@ export default function Navbar() {
   const location = useLocation()
   const brandPage = ['/', '/login', '/register'].includes(location.pathname)
   const isModerator = ['admin', 'moderator'].includes(user?.role)
-  const restricted = isSuspended(user) || needsProfileSetup(user)
+  const restricted = isSuspended(user)
   const profile = restricted ? '/profile/edit' : `/users/${encodeURIComponent(user?.username || '')}`
 
   return (

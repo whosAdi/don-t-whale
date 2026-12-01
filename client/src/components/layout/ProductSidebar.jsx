@@ -2,7 +2,6 @@ import { Link, NavLink } from 'react-router-dom'
 import { useAuth } from '../../context/useAuth'
 import Avatar from '../ui/Avatar'
 import { isSuspended } from '../../utils/suspension'
-import { needsProfileSetup } from '../../utils/profileSetup'
 import useLogout from '../../hooks/useLogout'
 import InlineSpinner from '../ui/InlineSpinner'
 
@@ -11,7 +10,7 @@ export default function ProductSidebar() {
   const { busy: loggingOut, signOut } = useLogout()
   const active = ({ isActive }) => isActive ? 'is-active' : ''
   const profile = user ? `/users/${encodeURIComponent(user.username)}` : '/login'
-  const restricted = isSuspended(user) || needsProfileSetup(user)
+  const restricted = isSuspended(user)
   const profileLink = restricted ? '/profile/edit' : profile
   return <aside className="taxonomy-sidebar product-sidebar">
       <div className="taxonomy-brand"><Link to={restricted ? profileLink : '/posts'}><img src="/whale-logo-on-dark.svg" alt="" className="taxonomy-brand-mark" />don’t whale</Link><span>Spend thoughtfully. Play fully.</span></div>
@@ -19,6 +18,8 @@ export default function ProductSidebar() {
       <nav aria-label="Main navigation" className="taxonomy-main-nav">
         {restricted ? <NavLink to="/profile/edit" className={active}>My profile</NavLink> : <>
         <NavLink to="/posts" className={active}>Discover</NavLink>
+        <NavLink to="/members" className={active}>Members</NavLink>
+        <NavLink to="/messages" className={active}>Messages</NavLink>
         <NavLink to="/expenses" className={active}>My spending</NavLink>
         <NavLink to="/wishlist" className={active}>Wishlist</NavLink>
         <NavLink to="/home" className={active}>My space</NavLink>

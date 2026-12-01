@@ -96,6 +96,25 @@ describe('Firestore app actions against local demo emulators', () => {
     await api.delete(`/posts/${evaluation.id}`)
   })
 
+  test('members can follow profiles and exchange private messages', async () => {
+    const members = (await api.get('/members')).data.data.members
+    expect(members.some((person) => person.username === 'friend')).toBe(true)
+    await api.post('/social/3/follow')
+    expect((await api.get('/social/3/follows')).data.data.isFollowing).toBe(true)
+    await expect(api.post('/messages', { recipient_id: '2', body: 'To myself' })).rejects.toThrow()
+    await api.post('/messages', { recipient_id: '3', body: 'Hello friend' })
+    await signOut(firebaseAuth)
+    await signInWithEmailAndPassword(firebaseAuth, 'friend@example.test', 'DemoPass123!')
+    const inbox = (await api.get('/messages')).data.data.messages
+    expect(inbox.some((item) => item.sender_id === '2' && item.body === 'Hello friend')).toBe(true)
+    await api.post('/messages', { recipient_id: '2', body: 'Hello back' })
+    await signOut(firebaseAuth)
+    await signInWithEmailAndPassword(firebaseAuth, member.email, member.password)
+    expect((await api.get('/messages')).data.data.messages.some((item) => item.body === 'Hello back')).toBe(true)
+    await api.delete('/social/3/follow')
+    expect((await api.get('/social/3/follows')).data.data.isFollowing).toBe(false)
+  })
+
   test('staff dashboard and catalog load with restricted access', async () => {
     await expect(api.get('/admin/stats')).rejects.toThrow()
     await signOut(firebaseAuth)
