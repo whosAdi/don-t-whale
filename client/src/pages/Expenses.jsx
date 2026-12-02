@@ -212,16 +212,16 @@ export default function Expenses() {
     try {
       if (editingExpense) {
         await api.patch(`/expenses/${editingExpense.id}`, payload)
-        showToast('Expense updated.')
+        showToast('Purchase updated.')
       } else {
         await api.post('/expenses', payload)
-        showToast('Expense added.')
+        showToast('Purchase added.')
       }
       setModalOpen(false)
       setEditingExpense(null)
       setRefreshKey((key) => key + 1)
     } catch (error) {
-      showToast(error.response?.data?.message || 'Unable to save expense.', 'error')
+      showToast(error.response?.data?.message || 'Unable to save purchase.', 'error')
     } finally {
       setSaving(false)
     }
@@ -232,11 +232,11 @@ export default function Expenses() {
     setDeleting(true)
     try {
       await api.delete(`/expenses/${expenseToDelete.id}`)
-      showToast('Expense deleted.')
+      showToast('Purchase deleted.')
       setExpenseToDelete(null)
       setRefreshKey((key) => key + 1)
     } catch (error) {
-      showToast(error.response?.data?.message || 'Unable to delete expense.', 'error')
+      showToast(error.response?.data?.message || 'Unable to delete purchase.', 'error')
     } finally {
       setDeleting(false)
     }
@@ -249,7 +249,7 @@ export default function Expenses() {
           <h1>My spending</h1>
           <p>Your purchases, without the guilt trip.</p>
         </div>
-        <Button onClick={openCreateModal} className="product-primary-action">+ Add expense</Button>
+        <Button onClick={openCreateModal} className="product-primary-action">+ Add purchase</Button>
       </header>
 
       <h2 className="product-month-heading">{new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' }).format(new Date(`${filters.month}-01T00:00:00`))}</h2>
@@ -272,7 +272,7 @@ export default function Expenses() {
             <option key={value} value={value}>{label}</option>
           ))}
         </Select>
-        <Button onClick={openCreateModal} className="hidden w-fit md:inline-flex">Add expense</Button>
+        <Button onClick={openCreateModal} className="hidden w-fit md:inline-flex">Add purchase</Button>
         <div className="hidden lg:col-start-1 md:block">
           <Input
           label="Game"
@@ -298,7 +298,7 @@ export default function Expenses() {
 
       <div className="mb-6 space-y-5 md:hidden">
         <Card className="p-[18px]"><p className="text-sm text-slate-400">Spent this month</p><p className="mt-4 text-[28px] font-bold text-white">₱ {formatAmount(totals.amount)}</p></Card>
-        <Button onClick={openCreateModal} className="min-h-[100px]">Add expense</Button>
+        <Button onClick={openCreateModal} className="min-h-[100px]">Add purchase</Button>
       </div>
 
       {optionsError && (
@@ -307,17 +307,17 @@ export default function Expenses() {
         </p>
       )}
 
-      <div className="product-section-heading"><h2>Recent expenses</h2><span>{platforms.find((platform) => String(platform.id) === String(filters.platform_id))?.name || 'All platforms'}</span></div>
+      <div className="product-section-heading"><h2>Recent purchases</h2><span>{platforms.find((platform) => String(platform.id) === String(filters.platform_id))?.name || 'All platforms'}</span></div>
 
       {listError ? (
-        <EmptyState title="Expenses unavailable" description={listError} />
+        <EmptyState title="Purchases unavailable" description={listError} />
       ) : loading ? (
-        <Card className="p-6"><Loader label="Loading expenses…" /></Card>
+        <Card className="p-6"><Loader label="Loading purchases…" /></Card>
       ) : expenses.length === 0 ? (
         <EmptyState
-          title="No expenses match these filters"
-          description="Add an expense or adjust the selected filters."
-          actionLabel="Add expense"
+          title="No purchases match these filters"
+          description="Add a purchase or adjust the selected filters."
+          actionLabel="Add purchase"
           onAction={openCreateModal}
         />
       ) : (
@@ -389,7 +389,7 @@ export default function Expenses() {
       <Modal
         open={modalOpen}
         onClose={closeModal}
-        title={editingExpense ? 'Edit expense' : 'Add expense'}
+        title={editingExpense ? 'Edit purchase' : 'Add purchase'}
         size="max-w-2xl"
         footer={
           <>
@@ -397,7 +397,7 @@ export default function Expenses() {
               Cancel
             </Button>
             <Button type="submit" form="expense-form" disabled={saving}>
-              {saving ? 'Saving…' : editingExpense ? 'Save changes' : 'Add expense'}
+              {saving ? 'Saving…' : editingExpense ? 'Save changes' : 'Add purchase'}
             </Button>
           </>
         }
@@ -405,7 +405,7 @@ export default function Expenses() {
         <form id="expense-form" onSubmit={handleSubmit} className="grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">
             <Input
-              label="Expense title"
+              label="Purchase title"
               name="title"
               value={form.title}
               onChange={handleFormChange}
@@ -511,9 +511,9 @@ export default function Expenses() {
           if (!deleting) setExpenseToDelete(null)
         }}
         onConfirm={handleDelete}
-        title="Delete expense?"
+        title="Delete purchase?"
         message={`Delete “${expenseToDelete?.title || ''}”? This cannot be undone.`}
-        confirmText="Delete expense"
+        confirmText="Delete purchase"
         busy={deleting}
       />
     </div>

@@ -213,7 +213,7 @@ export default function Wishlist() {
           ? Number(purchaseForm.regret_rating)
           : null,
       })
-      showToast('Purchase recorded and added to your expenses.')
+      showToast('Purchase recorded in My spending.')
       setPurchaseItem(null)
       setRefreshKey((key) => key + 1)
     } catch (requestError) {
@@ -255,7 +255,7 @@ export default function Wishlist() {
         </Card>
       </div>
       <Button onClick={openCreateModal} className="mb-6 min-h-[100px] lg:hidden">Add to wishlist</Button>
-      <Link to="/history" className="product-history-link mb-6 inline-flex min-h-11 items-center text-sm font-semibold text-teal-300 hover:underline">View purchase history →</Link>
+      <Link to="/expenses" className="product-history-link mb-6 inline-flex min-h-11 items-center text-sm font-semibold text-teal-300 hover:underline">View all spending →</Link>
 
       {error ? (
         <EmptyState title="Wishlist unavailable" description={error} />

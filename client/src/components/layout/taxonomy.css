@@ -362,6 +362,43 @@
 .product-decision-rail label { display: block; margin-top: 20px; color: #657370; font-size: 11px; }
 .product-decision-rail textarea { width: 100%; margin-top: 6px; padding: 8px; border: 1px solid #d8ded7; border-radius: 5px; }
 @media (max-width: 1190px) { .product-decision { padding-right: 360px !important; } .product-decision-rail { width: 340px; } }
+@media (max-width: 1080px) {
+  .product-decision { padding-right: 44px !important; }
+  .product-decision-rail { position: static; width: auto; min-height: 0; margin-top: 24px; padding: 24px; }
+}
+@media (max-width: 900px) {
+  .product-shell { grid-template-columns: 190px minmax(0, 1fr); }
+  .product-page { padding: 28px 28px 60px !important; }
+  .product-discover, .product-decision { padding-right: 28px !important; }
+  .product-page-header { flex-direction: column; gap: 16px; margin-bottom: 30px; }
+  .product-discover .product-page-header { margin-bottom: 30px; }
+  .product-spending-summary { grid-template-columns: minmax(0, 1fr); }
+  .product-spending-pattern { padding: 18px 0 0; border-top: 1px solid #d8ded7; border-left: 0; }
+  .product-expense-table > div:first-child { display: none; }
+  .product-expense-table > div:nth-child(2) > div > div { flex-direction: column; align-items: stretch; gap: 12px; }
+  .product-wishlist-card > div { flex-direction: column; align-items: stretch; }
+  .admin-queue-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 20px; }
+  .admin-queue-summary > div:nth-child(2) { border-right: 0; }
+}
+@media (max-width: 640px) {
+  .taxonomy-sidebar { overflow: hidden; }
+  .taxonomy-mobile-profile { top: 10px; right: 16px; display: grid; width: 44px; height: 44px; place-items: center; }
+  .taxonomy-main-nav { flex-wrap: nowrap; overflow-x: auto; margin-right: -20px; padding-right: 20px; padding-bottom: 4px; scrollbar-width: thin; }
+  .taxonomy-main-nav a { flex: none; min-height: 44px; font-size: 13px; }
+  .taxonomy-main-nav a:not(.is-active) { display: flex; }
+  .product-page { min-height: 0; padding: 24px 20px 50px !important; }
+  .product-discover, .product-decision { padding-right: 20px !important; }
+  .product-page-header h1 { font-size: 28px; }
+  .product-primary-action { min-height: 44px; }
+  .product-discover-rail, .product-decision-rail { padding: 20px; }
+  .product-spending-summary { grid-template-columns: minmax(0, 1fr); gap: 20px; padding: 20px; }
+  .product-spending-total > strong { overflow-wrap: anywhere; font-size: clamp(28px, 9vw, 38px); }
+  .product-spending-filters > div { flex: 1 1 100%; }
+  .product-expense-table > div:nth-child(2) > div { padding: 16px; }
+  .product-pause-banner { flex-direction: column; gap: 12px; padding: 20px; }
+  .admin-queue-summary > div { padding: 0 16px; }
+  .admin-page-heading { flex-direction: column; align-items: flex-start; gap: 6px; }
+}
 .auth-shell { background: #f3f1e9; color: #1b292d; }
 .auth-shell main > div { max-width: 1240px; }
 .auth-shell h1, .auth-shell h2, .auth-shell .text-white { color: #1b292d; }

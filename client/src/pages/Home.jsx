@@ -64,12 +64,12 @@ export default function Home() {
           <p className="mt-4 text-sm text-slate-400">You&apos;re close to your monthly limit. Take a moment before your next purchase.</p>
         </Card>}
         <div className="flex gap-3">
-          <Button as={Link} to="/expenses" className="min-h-[100px]">Add expense</Button>
+          <Button as={Link} to="/expenses" className="min-h-[100px]">Add purchase</Button>
           <Button as={Link} to="/posts" className="min-h-[100px]">Ask players</Button>
         </div>
         <div className="flex flex-wrap gap-5 text-sm font-semibold text-teal-300"><Link to="/reports">Spending insights</Link><Link to="/notifications">Your updates</Link></div>
         <section>
-          <h2 className="mb-4 text-xl font-bold text-white">Recent expenses</h2>
+          <h2 className="mb-4 text-xl font-bold text-white">Recent purchases</h2>
           <div className="space-y-3">
             {expenses.length ? expenses.slice(0, 2).map((expense) => <Card key={expense.id} className="flex min-h-[100px] items-center justify-between gap-4 p-4">
               <div className="min-w-0"><p className="truncate text-sm font-semibold text-white">{expense.title || expense.game_name || 'Purchase'}</p><p className="mt-1 text-xs text-slate-400">{expense.type?.replace('_', ' ')} • {String(expense.expense_date || '').slice(0, 10)}</p></div>
@@ -109,7 +109,7 @@ export default function Home() {
           </Card>
 
           <Card as="section" className="p-7">
-            <div className="flex items-center justify-between gap-4"><h2 className="text-xl font-bold text-slate-50">Recent expenses</h2><Link to="/expenses" className="inline-flex min-h-11 items-center text-sm font-semibold text-teal-300 hover:text-teal-200">See all</Link></div>
+            <div className="flex items-center justify-between gap-4"><h2 className="text-xl font-bold text-slate-50">Recent purchases</h2><Link to="/expenses" className="inline-flex min-h-11 items-center text-sm font-semibold text-teal-300 hover:text-teal-200">See all</Link></div>
             {expenses.length ? (
               <div className="mt-2 divide-y divide-slate-700/60">
                 {expenses.slice(0, 3).map((expense) => (
@@ -130,9 +130,9 @@ export default function Home() {
           <Card as="section" className="p-7">
             <h2 className="text-xl font-bold text-slate-50">Your next move</h2>
             <p className="mt-2 text-sm leading-6 text-slate-400">Quick paths to the things you use most.</p>
-            <Button as={Link} to="/expenses" className="mt-6">Add expense</Button>
+            <Button as={Link} to="/expenses" className="mt-6">Add purchase</Button>
             <div className="mt-5 divide-y divide-slate-700/60">
-              {[['Review wishlist', '/wishlist'], ['Spending insights', '/reports'], ['Purchase history', '/history']].map(([label, path]) => <Link key={path} to={path} className="flex min-h-12 items-center justify-between gap-4 text-sm font-medium text-slate-200 hover:text-teal-300"><span>{label}</span><span aria-hidden="true">↗</span></Link>)}
+              {[['Review wishlist', '/wishlist'], ['Spending insights', '/reports'], ['Spending history', '/expenses']].map(([label, path]) => <Link key={path} to={path} className="flex min-h-12 items-center justify-between gap-4 text-sm font-medium text-slate-200 hover:text-teal-300"><span>{label}</span><span aria-hidden="true">↗</span></Link>)}
             </div>
           </Card>
           <Card as="section" className="border-teal-400/20 bg-teal-400/[0.06] p-7">

@@ -18,7 +18,6 @@ import AdminLayout from './components/layout/AdminLayout'
 import Taxonomy from './pages/admin/Taxonomy'
 import { UsersPage, ModerationPage, ReportsPage, EvaluationsPage, CatalogPage, SignalsPage, AnalyticsPage, AuditPage } from './pages/admin/Pages'
 import SpendingInsights from './pages/SpendingInsights'
-import PurchaseHistory from './pages/PurchaseHistory'
 import Notifications from './pages/Notifications'
 import PostDetail from './pages/PostDetail'
 import NewPost from './pages/NewPost'
@@ -102,7 +101,7 @@ export default function App() {
         <Route path="/posts/:id/edit" element={<ProtectedRoute><EditPost /></ProtectedRoute>} />
         <Route path="/members" element={<ProtectedRoute><Members /></ProtectedRoute>} />
         <Route path="/messages" element={<ProtectedRoute><Messages /></ProtectedRoute>} />
-        <Route path="/history" element={<ProtectedRoute><PurchaseHistory /></ProtectedRoute>} />
+        <Route path="/history" element={<ProtectedRoute><Navigate to="/expenses" replace /></ProtectedRoute>} />
         <Route path="/reports" element={<ProtectedRoute><SpendingInsights /></ProtectedRoute>} />
         <Route path="/notifications" element={<ProtectedRoute><Notifications /></ProtectedRoute>} />
         <Route path="/admin" element={<AdminRoute><AdminLayout /></AdminRoute>}>

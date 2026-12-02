@@ -29,7 +29,7 @@ export default function Notifications() {
         {data.replies.map((reply) => <Link key={reply.id} to={`/posts/${reply.post_id}`} className="block text-slate-200 hover:text-teal-300">{reply.author} replied to “{reply.post_title}”</Link>)}
         {percent < 80 && data.replies.length === 0 && data.notices.length === 0 && <p className="text-slate-400">No new updates yet.</p>}
       </div></Card>
-      <Card className="p-6"><h2 className="text-xl font-bold">Your spending</h2><p className="mt-4 text-sm text-slate-400">{data.budget.expenseCount ? `${data.budget.expenseCount} purchases recorded this month.` : 'No expenses yet. Your first purchase will show up here.'}</p><Link to="/expenses" className="mt-4 inline-block text-sm text-teal-300 hover:underline">View expenses</Link></Card>
+      <Card className="p-6"><h2 className="text-xl font-bold">Your spending</h2><p className="mt-4 text-sm text-slate-400">{data.budget.expenseCount ? `${data.budget.expenseCount} purchases recorded this month.` : 'No purchases yet. Your first purchase will show up here.'}</p><Link to="/expenses" className="mt-4 inline-block text-sm text-teal-300 hover:underline">View purchases</Link></Card>
     </div>}
   </div>
 }

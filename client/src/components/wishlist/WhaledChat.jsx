@@ -69,7 +69,6 @@ export default function WhaledChat({ item, onClose }) {
       </header>
 
       <div className="whaled-chat-subject">Thinking about <strong>{item.title}</strong></div>
-      <p className="px-4 py-2 text-xs text-slate-500">Your answers and spending totals go to Gemini. Google may use free-tier content to improve its products.</p>
 
       <div ref={transcriptRef} className="whaled-chat-transcript" role="log" aria-live="polite" aria-relevant="additions">
         <div className="whaled-chat-row whaled-chat-row--coach">
