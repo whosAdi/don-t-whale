@@ -3,6 +3,7 @@ import {
   nextId, sameId, sum, writeBatch,
 } from './firestoreStore'
 import { platformAnalytics } from './platformAnalytics'
+import { mergeAdminPurchases } from './adminPurchaseMerge'
 import { Timestamp } from 'firebase/firestore'
 
 const invalid = (message) => { throw new Error(message) }
@@ -101,10 +102,14 @@ export async function adminRead(name, params = {}) {
     wishlists.forEach((wish) => {
       const game = games.find((item) => sameId(item.id, wish.game_id))?.title || wish.custom_game_title || wish.title
       const group = groups.get(game) || { game, wishlists: 0, purchases: 0, ratings: [] }
-      group[wish.status === 'purchased' ? 'purchases' : 'wishlists'] += 1
-      const purchase = purchases.find((item) => sameId(item.wishlist_id, wish.id))
-      const expense = expenses.find((item) => sameId(item.id, purchase?.expense_id))
-      if (expense?.regret_rating != null) group.ratings.push(Number(expense.regret_rating))
+      if (wish.status === 'wishlist') group.wishlists += 1
+      groups.set(game, group)
+    })
+    expenses.forEach((expense) => {
+      const game = games.find((item) => sameId(item.id, expense.game_id))?.title || expense.custom_game_title || expense.title
+      const group = groups.get(game) || { game, wishlists: 0, purchases: 0, ratings: [] }
+      group.purchases += 1
+      if (expense.regret_rating != null) group.ratings.push(Number(expense.regret_rating))
       groups.set(game, group)
     })
     const signals = [...groups.values()].map((group) => ({
@@ -118,14 +123,7 @@ export async function adminRead(name, params = {}) {
         username: users.find((user) => sameId(user.id, wish.user_id))?.username || 'Former member',
         game: games.find((game) => sameId(game.id, wish.game_id))?.title || wish.custom_game_title || wish.title,
       })),
-      purchases: purchases.sort(newest).map((purchase) => {
-        const wish = wishlists.find((item) => sameId(item.id, purchase.wishlist_id))
-        return { ...purchase,
-          username: users.find((user) => sameId(user.id, purchase.user_id))?.username || 'Former member',
-          game: games.find((game) => sameId(game.id, wish?.game_id))?.title || wish?.custom_game_title || wish?.title || 'Unknown item',
-          amount: expenses.find((expense) => sameId(expense.id, purchase.expense_id))?.amount ?? null,
-        }
-      }),
+      purchases: mergeAdminPurchases({ expenses, purchases, wishlists, games, users }),
     }
   }
   if (name === 'analytics') {

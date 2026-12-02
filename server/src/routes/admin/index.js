@@ -101,17 +101,35 @@ router.get('/catalog', async (req, res, next) => {
 
 router.get('/signals', async (req, res, next) => {
     try {
-        const [signals] = await db.query(`
-            SELECT COALESCE(g.title, w.custom_game_title, w.title) AS game,
-                   SUM(CASE WHEN w.status = 'wishlist' THEN 1 ELSE 0 END) AS wishlists,
-                   SUM(CASE WHEN w.status = 'purchased' THEN 1 ELSE 0 END) AS purchases,
-                   AVG(e.regret_rating) AS average_regret
-            FROM wishlists w LEFT JOIN games g ON g.id = w.game_id
-            LEFT JOIN purchases p ON p.wishlist_id = w.id
-            LEFT JOIN expenses e ON e.id = p.expense_id
-            GROUP BY COALESCE(g.title, w.custom_game_title, w.title)
-            ORDER BY wishlists DESC LIMIT 100`);
-        return send(res, { signals });
+        const [[signals], [wishlists], [purchases]] = await Promise.all([
+            db.query(`
+                SELECT game, SUM(wishlists) AS wishlists, SUM(purchases) AS purchases,
+                       SUM(rating_total) / NULLIF(SUM(rating_count), 0) AS average_regret
+                FROM (
+                    SELECT COALESCE(g.title, w.custom_game_title, w.title) AS game,
+                           1 AS wishlists, 0 AS purchases, 0 AS rating_total, 0 AS rating_count
+                    FROM wishlists w LEFT JOIN games g ON g.id = w.game_id
+                    WHERE w.status = 'wishlist'
+                    UNION ALL
+                    SELECT COALESCE(g.title, e.custom_game_title, e.title) AS game,
+                           0 AS wishlists, 1 AS purchases,
+                           COALESCE(e.regret_rating, 0) AS rating_total,
+                           IF(e.regret_rating IS NULL, 0, 1) AS rating_count
+                    FROM expenses e LEFT JOIN games g ON g.id = e.game_id
+                ) records GROUP BY game ORDER BY wishlists DESC LIMIT 100`),
+            db.query(`SELECT w.id, u.username, COALESCE(g.title, w.custom_game_title, w.title) AS game,
+                             w.title, w.target_price, w.status
+                      FROM wishlists w LEFT JOIN users u ON u.id = w.user_id
+                      LEFT JOIN games g ON g.id = w.game_id
+                      ORDER BY w.created_at DESC, w.id DESC`),
+            db.query(`SELECT e.id, u.username, e.title, COALESCE(g.title, e.custom_game_title, e.title) AS game,
+                             e.amount, p.mood, e.expense_date AS purchased_at
+                      FROM expenses e LEFT JOIN users u ON u.id = e.user_id
+                      LEFT JOIN games g ON g.id = e.game_id
+                      LEFT JOIN purchases p ON p.expense_id = e.id
+                      ORDER BY e.expense_date DESC, e.id DESC`),
+        ]);
+        return send(res, { signals, mostWishlisted: signals.filter((row) => Number(row.wishlists) > 0).slice(0, 5), wishlists, purchases });
     } catch (err) { return next(err); }
 });
 

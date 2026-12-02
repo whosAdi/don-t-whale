@@ -210,7 +210,7 @@ export function SignalsPage() {
       <Table headers={['Game', 'Wishlists', 'Purchases', 'Avg rating']} rows={signals.map((item, index) => ({ key: index, cells: [item.game, item.wishlists, item.purchases, item.average_regret == null ? '—' : `${ratingFromRegret(item.average_regret).toFixed(1)} / 5`] }))} />
       <div className="mb-4 mt-8 flex gap-5">{['wishlists', 'purchases'].map((name) => <button key={name} type="button" onClick={() => setTab(name)} className={tab === name ? 'font-semibold text-teal-300' : 'text-slate-400'}>{name === 'wishlists' ? 'All wishlists' : 'All purchases'}</button>)}</div>
       {tab === 'wishlists' ? <Table headers={['Member', 'Game', 'Item', 'Target price', 'Status']} rows={data.wishlists.map((item) => ({ key: item.id, cells: [item.username, item.game, item.title, item.target_price == null ? '—' : money(item.target_price), item.status] }))} /> :
-        <Table headers={['Member', 'Game', 'Amount', 'Mood', 'Purchased']} rows={data.purchases.map((item) => ({ key: item.id, cells: [item.username, item.game, item.amount == null ? '—' : money(item.amount), item.mood || '—', dateText(item.purchased_at)] }))} />}
+        <Table headers={['Member', 'Purchase', 'Game', 'Amount', 'Mood', 'Purchased']} rows={data.purchases.map((item) => ({ key: item.id, cells: [item.username, item.title, item.game, item.amount == null ? '—' : money(item.amount), item.mood || '—', dateText(item.purchased_at)] }))} />}
     </>}</State>
   </Page>
 }
